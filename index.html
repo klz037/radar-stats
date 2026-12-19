@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#04060c" />
+    <title>Radar Stats</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main class="widget" aria-label="Radar Stats desktop widget">
+      <header class="topline">
+        <span class="signal" aria-hidden="true"></span>
+        <span class="eyebrow">PERSONAL SYSTEMS</span>
+        <span class="status">INITIALIZING</span>
+      </header>
+      <section class="placeholder" aria-labelledby="title">
+        <div class="orbital" aria-hidden="true">
+          <span class="orbit orbit-one"></span>
+          <span class="orbit orbit-two"></span>
+          <span class="core"></span>
+        </div>
+        <p class="kicker">SKILL BALANCE / 06 AXES</p>
+        <h1 id="title">Radar offline</h1>
+        <p class="subcopy">Your skill profile will appear here.</p>
+      </section>
+      <footer class="footline">
+        <span>NO DATA CONNECTED</span>
+        <span class="coordinates">00.000&nbsp; / &nbsp;00.000</span>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
