@@ -4,5 +4,7 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 widget-*.png
+radar-widget.png
+radar-reduce-motion-*.png
 AGENTS.md
 UI_BRIEF.md

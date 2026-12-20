@@ -8,25 +8,39 @@
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
-    <main class="widget" aria-label="Radar Stats desktop widget">
+    <main class="widget" aria-labelledby="widget-title">
       <header class="topline">
-        <span class="signal" aria-hidden="true"></span>
-        <span class="eyebrow">PERSONAL SYSTEMS</span>
-        <span class="status">INITIALIZING</span>
-      </header>
-      <section class="placeholder" aria-labelledby="title">
-        <div class="orbital" aria-hidden="true">
-          <span class="orbit orbit-one"></span>
-          <span class="orbit orbit-two"></span>
-          <span class="core"></span>
+        <div class="brand">
+          <span class="signal" aria-hidden="true"></span>
+          <div>
+            <p class="eyebrow">PERSONAL SYSTEMS</p>
+            <h1 id="widget-title">Skill balance</h1>
+          </div>
         </div>
-        <p class="kicker">SKILL BALANCE / 06 AXES</p>
-        <h1 id="title">Radar offline</h1>
-        <p class="subcopy">Your skill profile will appear here.</p>
+        <div class="balance" aria-label="Average current skill score">
+          <span class="micro-label">OVERALL</span>
+          <strong id="overall-score">--</strong>
+        </div>
+      </header>
+
+      <section class="content" aria-label="Current and target skill profile">
+        <div class="radar-wrap">
+          <div class="chart-key" aria-hidden="true">
+            <span><i class="key-current"></i>CURRENT</span>
+            <span><i class="key-target"></i>TARGET</span>
+          </div>
+          <div id="radar" class="radar" aria-live="off"></div>
+        </div>
+        <aside class="axis-panel" aria-label="Skill scores">
+          <p class="panel-label">AXIS READOUT <span id="axis-count">--</span></p>
+          <ul id="axis-list" class="axis-list"></ul>
+          <p id="confidence-note" class="confidence-note"></p>
+        </aside>
       </section>
+
       <footer class="footline">
-        <span>NO DATA CONNECTED</span>
-        <span class="coordinates">00.000&nbsp; / &nbsp;00.000</span>
+        <span><i class="live-dot" aria-hidden="true"></i> LOCAL SAMPLE DATA</span>
+        <span id="updated-at" class="coordinates"></span>
       </footer>
     </main>
     <script type="module" src="./src/main.js"></script>

@@ -4,6 +4,7 @@
   "description": "Desktop widget window permissions",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "core:window:allow-set-effects"
   ]
 }

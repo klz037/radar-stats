@@ -13,16 +13,16 @@
     "windows": [
       {
         "title": "Radar Stats",
-        "width": 360,
-        "height": 340,
-        "minWidth": 300,
-        "minHeight": 280,
+        "width": 600,
+        "height": 500,
+        "minWidth": 560,
+        "minHeight": 470,
         "decorations": false,
         "transparent": true,
         "resizable": false,
         "skipTaskbar": true,
         "visible": false,
-        "x": 32,
+        "x": 250,
         "y": 32,
         "windowEffects": {
           "effects": ["acrylic", "blur"],
