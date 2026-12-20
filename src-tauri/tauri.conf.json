@@ -21,7 +21,9 @@
         "transparent": true,
         "resizable": false,
         "skipTaskbar": true,
-        "alwaysOnBottom": true,
+        "visible": false,
+        "x": 32,
+        "y": 32,
         "windowEffects": {
           "effects": ["acrylic", "blur"],
           "color": "#cc0a1020"

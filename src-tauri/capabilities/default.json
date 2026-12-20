@@ -4,7 +4,6 @@
   "description": "Desktop widget window permissions",
   "windows": ["main"],
   "permissions": [
-    "core:default",
-    "core:window:allow-set-always-on-bottom"
+    "core:default"
   ]
 }
