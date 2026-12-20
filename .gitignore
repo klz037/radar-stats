@@ -3,3 +3,6 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 *.log
+widget-*.png
+AGENTS.md
+UI_BRIEF.md
