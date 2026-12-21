@@ -31,10 +31,16 @@
           </div>
           <div id="radar" class="radar" aria-live="off"></div>
         </div>
-        <aside class="axis-panel" aria-label="Skill scores">
-          <p class="panel-label">AXIS READOUT <span id="axis-count">--</span></p>
+        <aside class="axis-panel" aria-label="Skill scores and gap quests">
+          <section class="gap-section" aria-labelledby="gap-title">
+            <p class="panel-label" id="gap-title">GAP QUESTS <span>TOP 3</span></p>
+            <div id="gap-quests" class="gap-quests"></div>
+          </section>
+          <section class="axis-section" aria-labelledby="axis-title">
+            <p class="panel-label" id="axis-title">AXIS READOUT <span id="axis-count">--</span></p>
           <ul id="axis-list" class="axis-list"></ul>
           <p id="confidence-note" class="confidence-note"></p>
+          </section>
         </aside>
       </section>
 
