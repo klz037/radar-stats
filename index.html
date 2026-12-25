@@ -8,46 +8,45 @@
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
-    <main class="widget" aria-labelledby="widget-title">
+    <main class="widget" aria-label="Radar Stats">
       <header class="topline">
-        <div class="brand">
-          <span class="signal" aria-hidden="true"></span>
-          <div>
-            <p class="eyebrow">PERSONAL SYSTEMS</p>
-            <h1 id="widget-title">Skill balance</h1>
-          </div>
-        </div>
-        <div class="balance" aria-label="Average current skill score">
-          <span class="micro-label">OVERALL</span>
-          <strong id="overall-score">--</strong>
-        </div>
+        <time id="clock" class="clock"></time>
+        <time id="date" class="date"></time>
+        <button id="compact-toggle" class="compact-toggle" type="button" aria-label="Compact mode" aria-pressed="false" title="Compact mode">
+          <span aria-hidden="true"></span>
+        </button>
       </header>
-
-      <section class="content" aria-label="Current and target skill profile">
-        <div class="radar-wrap">
-          <div class="chart-key" aria-hidden="true">
-            <span><i class="key-current"></i>CURRENT</span>
-            <span><i class="key-target"></i>TARGET</span>
-          </div>
-          <div id="radar" class="radar" aria-live="off"></div>
+      <div class="seconds" aria-hidden="true"><div id="seconds-fill"></div></div>
+      <section id="radar" class="radar" aria-label="Current and target skill profile">
+        <svg id="chart" class="radar-svg" role="group" aria-label="Target controls"></svg>
+        <div class="balance">
+          <span>Overall</span>
+          <output id="overall-score" aria-label="Overall skill score"></output>
         </div>
-        <aside class="axis-panel" aria-label="Skill scores and gap quests">
-          <section class="gap-section" aria-labelledby="gap-title">
-            <p class="panel-label" id="gap-title">GAP QUESTS <span>TOP 3</span></p>
-            <div id="gap-quests" class="gap-quests"></div>
-          </section>
-          <section class="axis-section" aria-labelledby="axis-title">
-            <p class="panel-label" id="axis-title">AXIS READOUT <span id="axis-count">--</span></p>
-          <ul id="axis-list" class="axis-list"></ul>
-          <p id="confidence-note" class="confidence-note"></p>
-          </section>
-        </aside>
+        <div id="axes" class="rim-axes" role="group" aria-label="Skill scores"></div>
+        <section id="detail" class="detail" aria-labelledby="detail-name" aria-hidden="true" inert>
+          <header class="detail-heading">
+            <h2 id="detail-name"></h2>
+            <span id="detail-source"></span>
+          </header>
+          <div class="detail-score">
+            <strong id="detail-current"></strong>
+            <span id="detail-target"></span>
+          </div>
+          <svg id="history" class="history" viewBox="0 0 156 30" preserveAspectRatio="none" role="img" aria-label="14-day sample score history">
+            <defs>
+              <linearGradient id="history-gradient">
+                <stop offset="0%" stop-color="#8b7bff" />
+                <stop offset="100%" stop-color="#5ad7ff" />
+              </linearGradient>
+            </defs>
+            <polyline id="history-line" pathLength="1" />
+          </svg>
+          <div class="detail-reading"><span id="detail-raw"></span><span id="detail-gap"></span></div>
+          <footer class="detail-footer"><span id="detail-sync"></span><button id="practice" type="button">Practice</button></footer>
+        </section>
       </section>
-
-      <footer class="footline">
-        <span><i class="live-dot" aria-hidden="true"></i> LOCAL SAMPLE DATA</span>
-        <span id="updated-at" class="coordinates"></span>
-      </footer>
+      <p id="hint" class="hint">Hover a node · Click to pin</p>
     </main>
     <script type="module" src="./src/main.js"></script>
   </body>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radar widget: hover concepts</title>
+<meta name="claude:search" content="Interactive design prototype of a minimal dark glass desktop widget with a hexagon skill radar, clock header and three hover-reveal concepts: anchored card, center lens, and rim rings. Sci-fi HUD style with monospace type, similar to Solo Leveling stat screens.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--void:#04060c;--cyan:#5ad7ff;--violet:#8b7bff;--amber:#ffb340;--text:#eaf2ff;--muted:#8794ad;--line:rgba(160,200,255,.16)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--void);color:var(--text);font:13px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;overflow-x:hidden}
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 26s ease-in-out infinite alternate}
+.b1{width:46vmax;height:46vmax;left:-10vmax;top:-12vmax;background:radial-gradient(circle,#1b6fa8,transparent 65%)}
+.b2{width:40vmax;height:40vmax;right:-8vmax;bottom:-10vmax;background:radial-gradient(circle,#5a3fd0,transparent 65%);animation-duration:32s;animation-delay:-8s}
+.b3{width:30vmax;height:30vmax;left:40%;top:30%;background:radial-gradient(circle,#0f9d9a,transparent 65%);animation-duration:38s;animation-delay:-15s;opacity:.35}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.2)}}
+main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 12px 32px}
+.widget{position:relative;width:min(720px,100%);border-radius:30px;padding:18px 22px 14px;overflow:hidden;
+background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);
+border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 40px 90px rgba(0,0,0,.55)}
+.widget::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(140,220,255,.10) 80%,transparent 90%);animation:spin 14s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.widget>*{position:relative}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+header b{font-size:34px;font-weight:300;letter-spacing:.04em}
+header span{font-size:11px;letter-spacing:.2em;color:var(--muted)}
+.secs{height:2px;margin-top:8px;background:var(--line);border-radius:2px;overflow:hidden}
+.secs i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));box-shadow:0 0 10px var(--cyan);transition:width 1s linear}
+.radar{position:relative;width:100%;aspect-ratio:680/580;margin-top:4px}
+svg.r{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.grid{fill:none;stroke:var(--line)}.g100{fill:url(#gf)}
+.spoke{stroke:var(--line)}
+.wedge{fill:url(#wg);opacity:0;transition:opacity .3s;pointer-events:none}.wedge.on{opacity:1}
+.tgt{fill:none;stroke:var(--amber);stroke-width:1.6;stroke-dasharray:6 6;animation:dash 3s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.cur{fill:url(#cf);stroke:var(--cyan);stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(90,215,255,.35));animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{50%{filter:drop-shadow(0 0 16px rgba(90,215,255,.7))}}
+.vx{fill:var(--cyan);transform-box:fill-box;transform-origin:center;transition:transform .25s}.vx.on{transform:scale(2.2)}
+.lead{stroke:var(--cyan);stroke-width:1.2;stroke-dasharray:3 4;opacity:0;transition:opacity .25s;animation:dash 2s linear infinite;pointer-events:none}.lead.on{opacity:.9}
+.ax{cursor:pointer;outline:none;transition:opacity .25s}
+.has .ax:not(.on){opacity:.4}
+.nm{font-size:10px;letter-spacing:.1em;fill:var(--muted);transition:fill .2s}
+.ax.on .nm,.ax:focus-visible .nm{fill:var(--cyan)}
+.top{pointer-events:none}
+[data-place^="anchor"] .ax.on .nm{opacity:0}
+.dot{fill:var(--muted)}.ax.on .dot{fill:var(--cyan)}
+svg.r:not(.rings) .ring{display:none}svg.r.rings .dot{display:none}
+.base{fill:rgba(4,6,12,.35);stroke:var(--line);stroke-width:3}.ax.on .base{stroke:rgba(90,215,255,.45)}
+.arc{fill:none;stroke:url(#rg);stroke-width:3;stroke-linecap:round;stroke-dasharray:var(--s) 100;animation:grow 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{stroke-dasharray:0 100}}
+.shim{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:3 100;opacity:.85;animation:run 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.6s)}
+@keyframes run{from{stroke-dashoffset:0}to{stroke-dashoffset:calc(var(--s)*-1)}}
+.rv{font-size:10px;fill:var(--text)}
+.overall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;transition:opacity .25s;text-shadow:0 0 18px rgba(4,6,12,.8)}
+.overall small{display:block;font-size:9px;letter-spacing:.28em;color:var(--muted)}
+.overall b{font-size:52px;font-weight:200;line-height:1}
+.overall.off{opacity:0}
+.tile{position:absolute;width:clamp(150px,26%,178px);padding:12px 14px;border-radius:18px;opacity:0;pointer-events:none;transform-origin:var(--to,50% 50%);
+transform:var(--tf,translate(-50%,-50%)) scale(.94);transition:opacity .22s,transform .22s,left .28s,top .28s;
+background:rgba(10,16,32,.58);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 30px rgba(90,215,255,.16),0 14px 40px rgba(0,0,0,.4)}
+.tile.show{opacity:1;pointer-events:auto;transform:var(--tf,translate(-50%,-50%)) scale(1)}
+.tile.pinned::after{content:"PINNED";position:absolute;top:-8px;right:12px;font-size:9px;letter-spacing:.2em;background:var(--cyan);color:#001018;padding:1px 7px;border-radius:99px}
+.tn{display:flex;justify-content:space-between;gap:8px;font-size:9.5px;letter-spacing:.14em;color:var(--muted)}.tn em{font-style:normal;color:var(--violet)}
+.tb{font-size:34px;font-weight:200;line-height:1.1}.tb small{font-size:14px;color:var(--muted)}
+.sp{width:100%;height:34px;display:block;margin:2px 0 4px}
+.sp polyline{fill:none;stroke:url(#sg);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tr{display:flex;justify-content:space-between;gap:6px;font-size:10px}.warn{color:var(--amber)}
+.tf{font-size:9.5px;color:var(--muted);margin-top:3px}
+.hint{text-align:center;font-size:10px;letter-spacing:.2em;color:var(--muted);transition:opacity .6s;margin-top:2px}.hint.gone{opacity:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.presets button{font:inherit;font-size:12px;color:var(--text);cursor:pointer;padding:8px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s,background .2s}
+.presets button:hover{border-color:var(--cyan)}
+.presets button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(90,215,255,.18);box-shadow:0 0 18px rgba(90,215,255,.25)}
+.presets button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.why{max-width:640px;text-align:center;color:var(--muted);font-size:12px;line-height:1.55;min-height:60px;margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}.blob{animation:drift 120s ease-in-out infinite alternate!important}}
+</style>
+</head>
+<body>
+<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<main>
+  <section class="widget" id="widget">
+    <header><b id="hm">--:--</b><span id="dt"></span></header>
+    <div class="secs"><i id="sec"></i></div>
+    <div class="radar" id="radar">
+      <svg class="r rings" id="svg" viewBox="0 0 680 580" aria-label="Skill radar"></svg>
+      <div class="overall" id="ov"><small>OVERALL</small><b id="ovn">0</b></div>
+      <div class="tile" id="tile" aria-live="polite"></div>
+      <svg class="r top rings" id="svg2" viewBox="0 0 680 580"></svg>
+    </div>
+    <div class="hint" id="hint">HOVER A NODE · CLICK TO PIN · ESC TO RELEASE</div>
+  </section>
+  <nav class="presets" id="presets" aria-label="Concept"></nav>
+  <p class="why" id="why"></p>
+</main>
+<script>
+const AX=[
+{n:'Blitz',s:78,t:91,src:'chess.com',raw:'1,284 rating',sync:'synced 2m ago',k:1.3},
+{n:'Tactics',s:57,t:84,src:'ChessTempo',raw:'1,742 rating',sync:'synced 9m ago',k:.7},
+{n:'Problem solving',s:68,t:86,src:'LeetCode',raw:'112 solved',sync:'synced 1h ago',k:1},
+{n:'Language',s:43,t:77,src:'Duolingo',raw:'streak 3d',sync:'synced 4h ago',k:-1.1,rust:1},
+{n:'Fitness',s:70,t:86,src:'Apple Health',raw:'21 km / wk',sync:'synced 6h ago',k:.9},
+{n:'Reading',s:62,t:82,src:'Self-input',raw:'2 books / mo',sync:'manual · 5d ago',k:.6}
+].map((a,i)=>({...a,h:Array.from({length:14},(_,j)=>a.s-a.k*(13-j)+Math.sin(j*1.7+i*2)*2)}));
+const W=680,H=580,CX=340,CY=290,R=185,RS=36,RING=17;
+const ang=i=>(-90+60*i)*Math.PI/180;
+const P=(i,v,r=R)=>[CX+Math.cos(ang(i))*r*v/100,CY+Math.sin(ang(i))*r*v/100];
+const $=id=>document.getElementById(id);
+const svg=$('svg'),radar=$('radar'),tile=$('tile'),ov=$('ov'),hint=$('hint'),widget=$('widget');
+const pts=f=>AX.map((a,i)=>P(i,f(a))).join(' ');
+const wedge=i=>{const a=ang(i),r=R*1.5,p=d=>[CX+Math.cos(a+d)*r,CY+Math.sin(a+d)*r];return `M${CX},${CY} L${p(-Math.PI/6)} L${p(Math.PI/6)} Z`};
+svg.innerHTML=`<defs>
+<radialGradient id="gf"><stop offset="0" stop-color="#5ad7ff" stop-opacity=".02"/><stop offset="1" stop-color="#5ad7ff" stop-opacity=".10"/></radialGradient>
+<radialGradient id="cf"><stop offset="0" stop-color="#5ad7ff" stop-opacity=".10"/><stop offset="1" stop-color="#5ad7ff" stop-opacity=".38"/></radialGradient>
+<linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ad7ff"/><stop offset="1" stop-color="#8b7bff"/></linearGradient>
+<linearGradient id="sg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#5ad7ff"/></linearGradient>
+<radialGradient id="wg" cx="${CX}" cy="${CY}" r="${R*1.5}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ad7ff" stop-opacity="0"/><stop offset="1" stop-color="#5ad7ff" stop-opacity=".18"/></radialGradient></defs>`
++AX.map((_,i)=>`<path class="wedge" d="${wedge(i)}"/>`).join('')
++[25,50,75,100].map(v=>`<polygon class="grid g${v}" points="${AX.map((_,i)=>P(i,v)).join(' ')}"/>`).join('')
++AX.map((_,i)=>{const p=P(i,100);return `<line class="spoke" x1="${CX}" y1="${CY}" x2="${p[0]}" y2="${p[1]}"/>`}).join('')
++`<polygon class="tgt" points="${pts(a=>a.t)}"/><polygon class="cur" points="${pts(a=>a.s)}"/>`
++AX.map((a,i)=>{const p=P(i,a.s);return `<circle class="vx" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`}).join('')
++AX.map((a,i)=>{const p=P(i,a.s),q=P(i,100,R+RS-RING-3);return `<line class="lead" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`}).join('')
++AX.map((a,i)=>{const [rx,ry]=P(i,100,R+RS),ux=Math.cos(ang(i)),uy=Math.sin(ang(i));
+  let nx,ny,an;if(Math.abs(ux)>.3){nx=ux*(RING+11);ny=4;an=ux>0?'start':'end'}else{nx=0;ny=uy<0?-(RING+10):RING+18;an='middle'}
+  return `<g class="ax" data-i="${i}" tabindex="0" role="button" aria-label="${a.n}, ${a.s} of ${a.t}" transform="translate(${rx} ${ry})" style="--s:${a.s};--i:${i}">
+  <circle class="dot" r="4"/><g class="ring"><circle class="base" r="${RING}"/><circle class="arc" r="${RING}" pathLength="100" transform="rotate(-90)"/><circle class="shim" r="${RING}" pathLength="100" transform="rotate(-90)"/><text class="rv" y="3.5" text-anchor="middle">${a.s}</text></g>
+  <text class="nm" x="${nx}" y="${ny}" text-anchor="${an}">${a.n.toUpperCase()}</text></g>`}).join('');
+const svg2=$('svg2');[...svg.querySelectorAll('.ax')].forEach(g=>svg2.appendChild(g));
+const axes=[...svg2.querySelectorAll('.ax')],wedges=[...svg.querySelectorAll('.wedge')],vx=[...svg.querySelectorAll('.vx')],leads=[...svg.querySelectorAll('.lead')];
+
+/* overall count-up */
+const avg=Math.round(AX.reduce((x,a)=>x+a.s,0)/AX.length);
+{const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1100);$('ovn').textContent=Math.round(avg*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+
+/* clock */
+function tick(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+  $('hm').textContent=p(d.getHours())+':'+p(d.getMinutes());
+  $('dt').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).replace(',',' ·').toUpperCase();
+  const s=d.getSeconds(),b=$('sec');if(s===0){b.style.transition='none';b.style.width='0%';void b.offsetWidth;b.style.transition=''}
+  requestAnimationFrame(()=>b.style.width=((s+1)/60*100)+'%')}
+tick();setInterval(tick,1000);
+
+/* detail tile */
+function tileHTML(i){const a=AX[i],mn=Math.min(...a.h),mx=Math.max(...a.h);
+  const line=a.h.map((v,k)=>`${(k*10).toFixed(0)},${(31-(v-mn)/((mx-mn)||1)*28).toFixed(1)}`).join(' ');
+  return `<div class="tn"><span>${a.n.toUpperCase()}</span><em>${a.src}</em></div>
+  <div class="tb">${a.s}<small>/${a.t}</small></div>
+  <svg class="sp" viewBox="0 0 130 34" preserveAspectRatio="none"><polyline pathLength="1" points="${line}"/></svg>
+  <div class="tr"><span>${a.raw}</span><span class="${a.rust?'warn':''}">${a.rust?'RUST · 3d idle':'GAP '+(a.t-a.s)}</span></div>
+  <div class="tf">${a.sync.toUpperCase()}</div>`}
+function place(i){tile.style.setProperty('--to','50% 50%');
+  if(widget.dataset.place==='center'){tile.style.left='50%';tile.style.top='50%';tile.style.setProperty('--tf','translate(-50%,-50%)');return}
+  const [px,py]=P(i,AX[i].s),ux=Math.cos(ang(i)),uy=Math.sin(ang(i));let tf;
+  if(widget.dataset.place==='anchor-out'){
+    const side=Math.abs(ux)<.3,right=ux>0||(side&&uy<0),top=uy<0;let to;
+    const gx=right?px+(side?26:18):px-(side?26:18),gy=side?py:(top?py-12:py+12);
+    tile.style.left=(gx/W*100)+'%';tile.style.top=(gy/H*100)+'%';
+    if(side){tf=right?'translate(0,-50%)':'translate(-100%,-50%)';to=right?'0 50%':'100% 50%'}
+    else{tf='translate('+(right?'0':'-100%')+','+(top?'0':'-100%')+')';to=(right?'0':'100%')+' '+(top?'0':'100%')}
+    tile.style.setProperty('--tf',tf);tile.style.setProperty('--to',to);return}
+  if(widget.dataset.place==='anchor-in'){
+    if(ux>.3){tile.style.left=((px-18)/W*100)+'%';tile.style.top=(py/H*100)+'%';tf='translate(-100%,-50%)'}
+    else if(ux<-.3){tile.style.left=((px+18)/W*100)+'%';tile.style.top=(py/H*100)+'%';tf='translate(0,-50%)'}
+    else{tile.style.left=(px/W*100)+'%';tile.style.top=((py+(uy<0?18:-18))/H*100)+'%';tf=uy<0?'translate(-50%,0)':'translate(-50%,-100%)'}
+    tile.style.setProperty('--tf',tf);return}
+  if(ux>.3){tile.style.left=((px+18)/W*100)+'%';tile.style.top=(py/H*100)+'%';tf='translate(0,-50%)'}
+  else if(ux<-.3){tile.style.left=((px-18)/W*100)+'%';tile.style.top=(py/H*100)+'%';tf='translate(-100%,-50%)'}
+  else{tile.style.left=(px/W*100)+'%';tile.style.top=((py+(uy<0?-16:16))/H*100)+'%';tf=uy<0?'translate(-50%,-100%)':'translate(-50%,0)'}
+  tile.style.setProperty('--tf',tf)}
+
+/* state */
+let act=-1,pin=-1,tmr;
+function show(i){
+  if(i===act)return;act=i;svg.classList.toggle('has',i>=0);svg2.classList.toggle('has',i>=0);
+  axes.forEach((g,k)=>{const on=k===i;g.classList.toggle('on',on);wedges[k].classList.toggle('on',on);vx[k].classList.toggle('on',on);leads[k].classList.toggle('on',on)});
+  if(i<0){tile.classList.remove('show','pinned');ov.classList.remove('off');return}
+  tile.innerHTML=tileHTML(i);place(i);tile.classList.add('show');
+  ov.classList.toggle('off',['center','anchor-in'].includes(widget.dataset.place));hint.classList.add('gone')}
+const leaveSoon=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(pin<0)show(-1)},220)};
+function hover(e){
+  if(e.target.closest('.tile')){clearTimeout(tmr);return}
+  const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width-CX,y=(e.clientY-r.top)*H/r.height-CY,d=Math.hypot(x,y);
+  if(d>R*1.55){if(pin<0)leaveSoon();return}
+  clearTimeout(tmr);if(d<45||pin>=0)return;
+  let a=(Math.atan2(y,x)*180/Math.PI+90+360)%360;show(Math.round(a/60)%6)}
+radar.addEventListener('pointermove',hover);
+radar.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')hover(e)});
+radar.addEventListener('pointerleave',leaveSoon);
+radar.addEventListener('click',()=>{if(act<0)return;pin=pin===act?-1:act;tile.classList.toggle('pinned',pin>=0)});
+axes.forEach((g,i)=>{
+  g.addEventListener('focus',()=>{if(pin<0)show(i)});g.addEventListener('blur',leaveSoon);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(i);pin=pin===i?-1:i;tile.classList.toggle('pinned',pin>=0)}})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){pin=-1;tile.classList.remove('pinned');show(-1)}});
+
+/* concepts */
+const PRE={
+D:{label:'A card + rim rings',place:'anchor',rings:true,why:'Your pick: A’s card with the rim rings. One placement rule, always the same: the card opens right at the node you point at, outward from it. Side axes open sideways, the top axis opens above, the bottom axis below. The ring stays visible on top of the glass and its name hands over to the card.'}};
+function setPreset(k){const p=PRE[k];widget.dataset.place=p.place;svg.classList.toggle('rings',p.rings);svg2.classList.toggle('rings',p.rings);$('why').textContent=p.why;
+  document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  if(act>=0){const i=act;act=-1;show(i);if(pin>=0)tile.classList.add('pinned')}}
+$('presets').innerHTML=Object.entries(PRE).map(([k,p])=>`<button data-k="${k}" aria-pressed="false">${p.label}</button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPreset(b.dataset.k)});
+setPreset('D');
+</script>
+</body>
+</html>
