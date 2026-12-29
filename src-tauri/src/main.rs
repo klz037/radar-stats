@@ -93,18 +93,20 @@ fn size_widget(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::
     let saved = std::fs::read_to_string(&path)
         .ok()
         .and_then(|value| value.trim().parse::<f64>().ok())
-        .filter(|side| side.is_finite() && *side >= 420.0);
-    let side = saved.unwrap_or_else(|| {
+        .filter(|width| width.is_finite() && *width >= 420.0);
+    let preferred_width = saved.unwrap_or_else(|| {
         ((display.width * display.height).sqrt() / 4.0)
             .round()
             .max(420.0)
     });
-    let fitted = side.min(work_area.width).min(work_area.height);
-    window.set_size(tauri::LogicalSize::new(fitted, fitted))?;
+    // The existing layout-size value is the preferred width, including on older installs.
+    let width = preferred_width.min(work_area.width).min(work_area.height);
+    let height = (width * 1.25).round().min(work_area.height);
+    window.set_size(tauri::LogicalSize::new(width, height))?;
     if saved.is_none() {
         if let Some(parent) = path.parent() {
             if let Err(error) = std::fs::create_dir_all(parent)
-                .and_then(|()| std::fs::write(&path, side.to_string()))
+                .and_then(|()| std::fs::write(&path, preferred_width.to_string()))
             {
                 eprintln!("Could not save the widget size: {error}");
             }

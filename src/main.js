@@ -21,6 +21,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const isNative = Boolean(window.__TAURI_INTERNALS__);
 const isWindows = navigator.userAgent.includes('Windows');
 const axisStep = 2 * Math.PI / stats.length;
+const widestAxis = Math.max(...stats.map((_, index) => Math.abs(Math.sin(index * axisStep))));
 const closeDelay = 220;
 const displayed = stats.map(({ current }) => current);
 const history = stats.map(({ current, trend }, index) =>
@@ -48,14 +49,6 @@ function point(index, radius) {
   };
 }
 
-function rimPoint(index) {
-  const angle = index * axisStep - Math.PI / 2;
-  return {
-    x: geometry.x + Math.cos(angle) * geometry.rimWidth,
-    y: geometry.y + Math.sin(angle) * geometry.rim,
-  };
-}
-
 function pointsFor(values) {
   return values.map((value, index) => {
     const { x, y } = point(index, geometry.radius * value / 100);
@@ -70,10 +63,7 @@ function renderCurrent() {
   }
   for (const [index, value] of displayed.entries()) {
     const { x, y } = point(index, geometry.radius * value / 100);
-    const ring = rimPoint(index);
-    const angle = Math.atan2(ring.y - y, ring.x - x);
-    const rx = ring.x - Math.cos(angle) * 19;
-    const ry = ring.y - Math.sin(angle) * 19;
+    const ringEdge = point(index, geometry.rim - 19);
     for (const id of ['vertex-', 'grain-']) {
       const node = byId(id + index);
       node.setAttribute('cx', x);
@@ -82,8 +72,8 @@ function renderCurrent() {
     const leader = byId('leader-' + index);
     leader.setAttribute('x1', x);
     leader.setAttribute('y1', y);
-    leader.setAttribute('x2', rx);
-    leader.setAttribute('y2', ry);
+    leader.setAttribute('x2', ringEdge.x);
+    leader.setAttribute('y2', ringEdge.y);
   }
 }
 
@@ -121,12 +111,13 @@ function buildChart() {
   if (!width || !height || (width === geometry?.width && height === geometry?.height)) return;
   const focusId = radar.contains(document.activeElement) ? document.activeElement.id : '';
   const x = width / 2;
-  const y = height * 0.51;
-  const radius = Math.max(24, Math.min(width * 0.28, y - 56, height - y - 56));
-  const rim = radius + 22;
-  // Give the diagonal rings clearance for the centered cards at smaller widths.
-  const rimWidth = Math.min(width / 2 - 24, Math.max(rim, width * 0.29 + Math.max(0, 475 - width) * 0.42));
-  geometry = { width, height, x, y, radius, rim, rimWidth };
+  const y = height / 2;
+  const ringGap = 26;
+  const horizontalLimit = (x - 34) / widestAxis;
+  const verticalLimit = y - 40;
+  const rim = Math.max(24 + ringGap, Math.min(horizontalLimit, verticalLimit));
+  const radius = rim - ringGap;
+  geometry = { width, height, x, y, radius, rim };
   chart.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
   chart.innerHTML = `<defs>
     <linearGradient id="current-fill" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -158,7 +149,7 @@ function buildChart() {
     </g>`).join('')}`;
 
   axes.innerHTML = stats.map((stat, index) => {
-    const { x, y } = rimPoint(index);
+    const { x, y } = point(index, geometry.rim);
     return `<button id="axis-${index}" class="rim-axis${y < geometry.y ? ' upper' : ''}" type="button" data-index="${index}" aria-controls="detail" aria-pressed="false" style="left:${x}px;top:${y}px;--ring-enter:${index * 65}ms">
       <svg class="rim-ring" viewBox="0 0 34 34" aria-hidden="true">
         <circle class="ring-track" cx="17" cy="17" r="14" />
@@ -187,11 +178,17 @@ function positionDetail(index) {
   const width = detail.offsetWidth;
   const height = detail.offsetHeight;
   const gap = 12;
+  const ring = point(index, geometry.rim);
   let x = node.x - width / 2;
   let y = vertical < 0 ? node.y - height - gap : node.y + gap;
   if (side) {
     x = horizontal > 0 ? node.x + gap : node.x - width - gap;
     y = node.y - height / 2;
+  } else if (vertical < 0) {
+    // Keep the rim ring in the centered opening in the score row.
+    y = Math.max(y, ring.y - 40);
+  } else {
+    y = Math.min(y, ring.y + 40 - height);
   }
   detail.style.left = clamp(x, 0, geometry.width - width) + 'px';
   detail.style.top = clamp(y, 0, geometry.height - height) + 'px';

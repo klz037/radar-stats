@@ -14,7 +14,7 @@
       {
         "title": "Radar Stats",
         "width": 420,
-        "height": 420,
+        "height": 525,
         "decorations": false,
         "shadow": false,
         "transparent": true,

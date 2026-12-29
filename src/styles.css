@@ -507,7 +507,7 @@ body {
 .detail[data-placement="side"] .ring-clearance {
   display: block;
   order: 4;
-  height: 48px;
+  height: 84px;
 }
 .detail:is([data-placement="top"], [data-placement="bottom"]) {
   width: min(208px, 58%);
