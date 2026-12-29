@@ -1,5 +1,5 @@
 ﻿import { invoke } from '@tauri-apps/api/core';
-import { Effect, getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 const stats = [
   { id: 'blitz', label: 'Blitz', shortLabel: 'Blitz', current: 78, target: 91, dailyActivity: 64, source: 'Chess.com', raw: '1,284 rating', trend: 1.3 },
@@ -18,7 +18,6 @@ const axes = byId('axes');
 const detail = byId('detail');
 const compactToggle = byId('compact-toggle');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const reduceTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
 const isNative = Boolean(window.__TAURI_INTERNALS__);
 const isWindows = navigator.userAgent.includes('Windows');
 const axisStep = 2 * Math.PI / stats.length;
@@ -49,6 +48,14 @@ function point(index, radius) {
   };
 }
 
+function rimPoint(index) {
+  const angle = index * axisStep - Math.PI / 2;
+  return {
+    x: geometry.x + Math.cos(angle) * geometry.rimWidth,
+    y: geometry.y + Math.sin(angle) * geometry.rim,
+  };
+}
+
 function pointsFor(values) {
   return values.map((value, index) => {
     const { x, y } = point(index, geometry.radius * value / 100);
@@ -63,7 +70,10 @@ function renderCurrent() {
   }
   for (const [index, value] of displayed.entries()) {
     const { x, y } = point(index, geometry.radius * value / 100);
-    const { x: rx, y: ry } = point(index, geometry.rim - 17);
+    const ring = rimPoint(index);
+    const angle = Math.atan2(ring.y - y, ring.x - x);
+    const rx = ring.x - Math.cos(angle) * 19;
+    const ry = ring.y - Math.sin(angle) * 19;
     for (const id of ['vertex-', 'grain-']) {
       const node = byId(id + index);
       node.setAttribute('cx', x);
@@ -82,20 +92,30 @@ function renderTargets() {
   for (const [index, stat] of stats.entries()) {
     const node = byId('target-' + index);
     const { x, y } = point(index, geometry.radius * stat.target / 100);
-    node.setAttribute('cx', x);
-    node.setAttribute('cy', y);
+    const angle = index * 360 / stats.length;
+    node.setAttribute('transform', `translate(${x} ${y}) rotate(${angle})`);
     node.setAttribute('aria-valuenow', stat.target);
   }
 }
 
 function updateScores() {
-  byId('overall-score').textContent = Math.round(stats.reduce((sum, stat) => sum + stat.current, 0) / stats.length);
   for (const [index, stat] of stats.entries()) {
     const axis = byId('axis-' + index);
-    axis.querySelector('.rim-value').textContent = stat.current;
     axis.style.setProperty('--activity', stat.dailyActivity);
     axis.setAttribute('aria-label', stat.label + ', score ' + stat.current + ', target ' + stat.target +
       ', daily activity ' + stat.dailyActivity + ' percent' + (stat.confidence ? ', self-reported' : ''));
+  }
+}
+
+function updateDisplayedScores() {
+  const overall = String(Math.round(displayed.reduce((sum, value) => sum + value, 0) / displayed.length));
+  const total = byId('overall-score');
+  if (total.textContent !== overall) total.textContent = overall;
+  for (const [index, value] of displayed.entries()) {
+    const score = String(Math.round(value));
+    const rimValue = byId('axis-' + index).querySelector('.rim-value');
+    if (rimValue.textContent !== score) rimValue.textContent = score;
+    if (active === index && byId('detail-current').textContent !== score) byId('detail-current').textContent = score;
   }
 }
 
@@ -103,8 +123,14 @@ function buildChart() {
   const { clientWidth: width, clientHeight: height } = radar;
   if (!width || !height || (width === geometry?.width && height === geometry?.height)) return;
   const focusId = radar.contains(document.activeElement) ? document.activeElement.id : '';
-  const radius = Math.max(24, Math.min(width / 2 - 53, height / 2 - 63));
-  geometry = { width, height, x: width / 2, y: height / 2, radius, rim: radius + 24 };
+  const x = width / 2;
+  const y = height * 0.51;
+  const radius = Math.max(24, Math.min(width * 0.28, y - 56, height - y - 56));
+  const rim = radius + 22;
+  // Give the diagonal rings clearance for the centered cards at smaller widths.
+  const rimWidth = Math.min(width / 2 - 24, Math.max(rim, width * 0.29 + Math.max(0, 475 - width) * 0.42));
+  geometry = { width, height, x, y, radius, rim, rimWidth };
+  radar.style.setProperty('--radar-center', `${y}px`);
   chart.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
   chart.innerHTML = `<defs>
     <linearGradient id="current-fill" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -120,7 +146,7 @@ function buildChart() {
     <pattern id="rust-grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".55" fill="#ffb340" /><circle cx="4" cy="3" r=".45" fill="#f27649" /></pattern>
   </defs>
   <path id="active-wedge" class="active-wedge" fill="url(#wedge-glow)" />
-  ${[20, 40, 60, 80, 100].map((value, index) => `<polygon class="grid-ring" style="animation-delay:${index * -2.8}s" points="${pointsFor(stats.map(() => value))}" />`).join('')}
+  ${[25, 50, 75, 100].map((value, index) => `<polygon class="grid-ring${value === 100 ? ' grid-rim' : ''}" style="animation-delay:${index * -3.5}s" points="${pointsFor(stats.map(() => value))}" />`).join('')}
   ${stats.map((_, index) => { const { x, y } = point(index, radius); return `<line class="axis-spoke" x1="${geometry.x}" y1="${geometry.y}" x2="${x}" y2="${y}" />`; }).join('')}
   <polygon id="target-shape" class="target-shape" />
   <polygon id="current-shape" class="current-shape" />
@@ -130,11 +156,14 @@ function buildChart() {
   ${stats.map((stat, index) => `<circle id="grain-${index}" class="rust-grain ${stat.rusting ? 'is-rusting' : ''}" r="11" />
     <circle id="vertex-${index}" class="vertex ${stat.rusting ? 'vertex-rusting' : ''}" r="3.1" style="animation-delay:${index * -1.4}s" />
     <line id="leader-${index}" class="leader" />
-    <circle id="target-${index}" class="target-handle" data-index="${index}" r="8" role="slider" tabindex="0" aria-label="${stat.label} target" aria-valuemin="0" aria-valuemax="100" />`).join('')}`;
+    <g id="target-${index}" class="target-handle" data-index="${index}" role="slider" tabindex="0" aria-label="${stat.label} target" aria-valuemin="0" aria-valuemax="100">
+      <rect class="target-hit" x="-14" y="-14" width="28" height="28" rx="6" />
+      <path class="target-mark" d="M-8 3 0 -2 8 3" />
+    </g>`).join('')}`;
 
   axes.innerHTML = stats.map((stat, index) => {
-    const { x, y } = point(index, geometry.rim);
-    return `<button id="axis-${index}" class="rim-axis${y < geometry.y ? ' upper' : ''}" type="button" data-index="${index}" aria-controls="detail" aria-pressed="false" style="left:${x}px;top:${y}px;--ring-delay:${index * -0.7}s;--ring-enter:${index * 65}ms">
+    const { x, y } = rimPoint(index);
+    return `<button id="axis-${index}" class="rim-axis${y < geometry.y ? ' upper' : ''}" type="button" data-index="${index}" aria-controls="detail" aria-pressed="false" style="left:${x}px;top:${y}px;--ring-enter:${index * 65}ms">
       <svg class="rim-ring" viewBox="0 0 34 34" aria-hidden="true">
         <circle class="ring-track" cx="17" cy="17" r="14" />
         <circle class="ring-progress" cx="17" cy="17" r="14" pathLength="100" stroke="url(#activity-gradient)" transform="rotate(-90 17 17)" />
@@ -148,6 +177,7 @@ function buildChart() {
   renderTargets();
   renderCurrent();
   updateScores();
+  updateDisplayedScores();
   showAxis(active);
   if (focusId && focusId !== 'radar') byId(focusId)?.focus({ preventScroll: true });
 }
@@ -156,12 +186,14 @@ function positionDetail(index) {
   const node = point(index, geometry.radius);
   const horizontal = Math.sin(index * axisStep);
   const vertical = -Math.cos(index * axisStep);
+  const side = Math.abs(horizontal) > 0.3;
+  detail.dataset.placement = side ? 'side' : vertical < 0 ? 'top' : 'bottom';
   const width = detail.offsetWidth;
   const height = detail.offsetHeight;
   const gap = 12;
   let x = node.x - width / 2;
   let y = vertical < 0 ? node.y - height - gap : node.y + gap;
-  if (Math.abs(horizontal) > 0.3) {
+  if (side) {
     x = horizontal > 0 ? node.x + gap : node.x - width - gap;
     y = node.y - height / 2;
   }
@@ -173,13 +205,14 @@ function updateDetail(index, animateHistory = false) {
   const stat = stats[index];
   byId('detail-name').textContent = stat.label;
   byId('detail-source').textContent = stat.source;
-  byId('detail-current').textContent = stat.current;
-  byId('detail-target').textContent = stat.target + ' target';
+  byId('detail-current').textContent = Math.round(displayed[index]);
+  byId('detail-target').textContent = stat.target;
+  byId('detail-activity').textContent = stat.dailyActivity + '%';
   byId('detail-raw').textContent = stat.raw;
   const gap = byId('detail-gap');
   gap.textContent = stat.rusting ? 'Rusting' : stat.current >= stat.target ? 'At target' : 'Gap ' + (stat.target - stat.current);
   gap.classList.toggle('rust', Boolean(stat.rusting));
-  byId('detail-sync').textContent = stat.confidence ? 'Self-reported sample' : 'Sample · not synced';
+  byId('detail-sync').textContent = stat.confidence ? 'Self-reported' : 'Not synced';
   const scores = history[index];
   const low = Math.min(...scores);
   const span = Math.max(1, Math.max(...scores) - low);
@@ -196,6 +229,7 @@ function updateDetail(index, animateHistory = false) {
 
 function showAxis(index) {
   if (!geometry) return;
+  detail.classList.toggle('moving', active >= 0 && index >= 0 && index !== active);
   const changed = active !== index || detail.inert;
   active = index;
   radar.classList.toggle('has-axis', index >= 0);
@@ -344,6 +378,7 @@ function settleScores() {
   stats.forEach((stat, index) => { displayed[index] = stat.current; });
   if (geometry) {
     renderCurrent();
+    updateDisplayedScores();
     byId('spring-sweep').classList.remove('is-sweeping');
   }
 }
@@ -351,11 +386,14 @@ function settleScores() {
 function practiceStat(index) {
   const stat = stats[index];
   const from = [...displayed];
+  const recovered = stat.rusting;
+  const previousActivity = stat.dailyActivity;
   stat.current = Math.min(100, stat.current + 7);
   stat.dailyActivity = Math.min(100, stat.dailyActivity + 3);
   stat.rusting = false;
   history[index][history[index].length - 1] = stat.current;
-  byId('vertex-' + index).classList.remove('vertex-rusting');
+  const vertex = byId('vertex-' + index);
+  vertex.classList.remove('vertex-rusting');
   byId('grain-' + index).classList.remove('is-rusting');
   updateScores();
   if (active === index) updateDetail(index, true);
@@ -363,6 +401,8 @@ function practiceStat(index) {
     settleScores();
     return;
   }
+  if (recovered) vertex.classList.add('vertex-recovering');
+  if (previousActivity < 100 && stat.dailyActivity === 100) byId('axis-' + index).classList.add('activity-complete');
   cancelAnimationFrame(springFrame);
   const sweep = byId('spring-sweep');
   sweep.classList.remove('is-sweeping');
@@ -376,6 +416,7 @@ function practiceStat(index) {
       springFrame = 0;
       stats.forEach((item, axis) => { displayed[axis] = item.current; });
       renderCurrent();
+      updateDisplayedScores();
       return;
     }
     if (now - lastFrame >= 1000 / 30) {
@@ -383,6 +424,7 @@ function practiceStat(index) {
       const spring = 1 - Math.exp(-7.5 * progress) * Math.cos(11 * progress);
       stats.forEach((item, axis) => { displayed[axis] = from[axis] + (item.current - from[axis]) * spring; });
       renderCurrent();
+      updateDisplayedScores();
     }
     springFrame = requestAnimationFrame(frame);
   };
@@ -391,25 +433,70 @@ function practiceStat(index) {
 byId('practice').addEventListener('click', () => {
   if (active >= 0) practiceStat(active);
 });
-reduceMotion.addEventListener('change', () => {
-  if (reduceMotion.matches) settleScores();
-});
-
 const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const clock = byId('clock');
+const date = byId('date');
+const dayMeter = byId('day-meter');
+const dayValue = byId('day-value');
+const secondsFill = byId('seconds-fill');
+let displayedMinute;
+let ambientTimer;
+
 function tick() {
   const now = new Date();
-  const time = timeFormat.format(now);
-  if (byId('clock').textContent !== time) {
-    byId('clock').textContent = time;
-    byId('clock').dateTime = time;
-    byId('date').textContent = dateFormat.format(now).replace(',', ' ·');
-    byId('date').dateTime = now.toLocaleDateString('sv-SE');
+  const minute = Math.floor(now.getTime() / 60000);
+  if (displayedMinute !== minute) {
+    displayedMinute = minute;
+    const time = timeFormat.format(now);
+    clock.textContent = time;
+    clock.dateTime = time;
+    date.textContent = dateFormat.format(now).replace(',', ' ·');
+    date.dateTime = now.toLocaleDateString('sv-SE');
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const elapsed = (now - start) / (end - start) * 100;
+    const percent = Math.floor(elapsed);
+    dayMeter.style.setProperty('--day-unfilled', `${100 - elapsed}%`);
+    dayMeter.setAttribute('aria-valuenow', percent);
+    dayValue.textContent = `${percent}%`;
   }
-  const seconds = now.getSeconds();
-  byId('seconds-fill').classList.toggle('resetting', seconds === 0);
-  byId('seconds-fill').style.transform = 'scaleX(' + (seconds + 1) / 60 + ')';
 }
+
+function paintAmbientFrame() {
+  const seconds = Date.now() / 1000;
+  const wave = (period) => (1 + Math.sin(seconds * 2 * Math.PI / period)) / 2;
+  if (reduceMotion.matches) {
+    widget.style.setProperty('--ambient-color', (0.68 + wave(60) * 0.16).toFixed(3));
+    return;
+  }
+
+  widget.style.setProperty('--ambient-x', `${(wave(28) * 4 - 2).toFixed(2)}%`);
+  widget.style.setProperty('--ambient-y', `${(wave(37) * 3 - 1.5).toFixed(2)}%`);
+  dayMeter.style.setProperty('--day-sheen', `${Math.round(wave(21) * 100)}%`);
+  secondsFill.style.transform = `scaleX(${((seconds % 60) / 60).toFixed(4)})`;
+  chart.style.setProperty('--dash-travel', `${((seconds % 4) * -3).toFixed(2)}`);
+  chart.style.setProperty('--radar-light', (0.75 + wave(7.5) * 0.25).toFixed(3));
+  chart.style.setProperty('--edge-light', (0.08 + wave(7.5) * 0.16).toFixed(3));
+  chart.style.setProperty('--rust-light', (0.42 + wave(4.5) * 0.25).toFixed(3));
+  for (const [index, ring] of [...axes.children].entries()) {
+    const shimmer = (seconds / 5.4 + index * 0.13) % 1;
+    ring.style.setProperty('--shimmer-offset', (-shimmer * stats[index].dailyActivity).toFixed(2));
+  }
+}
+
+function resetAmbientTimer() {
+  window.clearInterval(ambientTimer);
+  if (!visible) return;
+  paintAmbientFrame();
+  // Slow ambient effects share a paint cadence. Short skill changes use the 30 fps spring.
+  ambientTimer = window.setInterval(paintAmbientFrame, reduceMotion.matches ? 1000 : 250);
+}
+
+reduceMotion.addEventListener('change', () => {
+  if (reduceMotion.matches) settleScores();
+  resetAmbientTimer();
+});
 
 async function syncVisibility() {
   const check = ++visibilityCheck;
@@ -422,32 +509,22 @@ async function syncVisibility() {
     }
   }
   if (check !== visibilityCheck) return;
-  visible = next;
-  document.documentElement.classList.toggle('animations-paused', !visible);
-  if (!visible && springFrame) settleScores();
+  if (next !== visible) {
+    visible = next;
+    document.documentElement.classList.toggle('animations-paused', !visible);
+    if (!visible && springFrame) settleScores();
+    resetAmbientTimer();
+  }
   if (visible) tick();
 }
 
 tick();
+document.documentElement.classList.add('animations-paused');
 syncVisibility();
 document.addEventListener('visibilitychange', syncVisibility);
 window.setInterval(syncVisibility, 1000);
 
 if (isNative) {
-  if (isWindows) {
-    const windowHandle = getCurrentWindow();
-    const syncMaterial = async () => {
-      try {
-        if (reduceTransparency.matches) await windowHandle.clearEffects();
-        else await windowHandle.setEffects({ effects: [Effect.Acrylic, Effect.Blur], color: '#cc0a1020' });
-      } catch (error) {
-        console.warn('Native transparency preference could not be applied:', error);
-      }
-    };
-    syncMaterial();
-    reduceTransparency.addEventListener('change', syncMaterial);
-  }
-
   widget.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick = false;

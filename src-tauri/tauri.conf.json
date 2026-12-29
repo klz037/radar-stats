@@ -16,16 +16,13 @@
         "width": 420,
         "height": 420,
         "decorations": false,
+        "shadow": false,
         "transparent": true,
         "resizable": false,
         "skipTaskbar": true,
         "visible": false,
         "x": 250,
-        "y": 32,
-        "windowEffects": {
-          "effects": ["acrylic", "blur"],
-          "color": "#cc0a1020"
-        }
+        "y": 32
       }
     ],
     "security": {

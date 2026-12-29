@@ -9,19 +9,37 @@
   </head>
   <body>
     <main class="widget" aria-label="Radar Stats">
+      <div class="hud-frame" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
       <header class="topline">
-        <time id="clock" class="clock"></time>
-        <time id="date" class="date"></time>
+        <div class="clock-stack">
+          <time id="date" class="date"></time>
+          <time id="clock" class="clock"></time>
+        </div>
         <button id="compact-toggle" class="compact-toggle" type="button" aria-label="Compact mode" aria-pressed="false" title="Compact mode">
           <span aria-hidden="true"></span>
         </button>
       </header>
-      <div class="seconds" aria-hidden="true"><div id="seconds-fill"></div></div>
+      <div class="time-progress">
+        <div class="day-progress">
+          <span id="day-label">Day progress</span>
+          <div id="day-meter" class="day-meter" role="meter" aria-labelledby="day-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="day-segments"><div class="day-fill"></div></div>
+          </div>
+          <span id="day-value" aria-hidden="true">0%</span>
+        </div>
+        <div class="seconds" aria-hidden="true"><div id="seconds-fill"></div></div>
+      </div>
       <section id="radar" class="radar" aria-label="Current and target skill profile">
         <svg id="chart" class="radar-svg" role="group" aria-label="Target controls"></svg>
+        <svg class="balance-mark" viewBox="0 0 112 106" aria-hidden="true">
+          <path class="balance-outline" d="M56 2 102 28 102 78 56 104 10 78 10 28Z M56 10 95 32 95 74 56 96 17 74 17 32Z" />
+          <path class="balance-ticks" d="M4 53h10m84 0h10M56 7v10m0 72v10" />
+        </svg>
         <div class="balance">
           <span>Overall</span>
-          <output id="overall-score" aria-label="Overall skill score"></output>
+          <output id="overall-score" aria-label="Overall skill score" aria-live="off"></output>
         </div>
         <div id="axes" class="rim-axes" role="group" aria-label="Skill scores"></div>
         <section id="detail" class="detail" aria-labelledby="detail-name" aria-hidden="true" inert>
@@ -29,9 +47,11 @@
             <h2 id="detail-name"></h2>
             <span id="detail-source"></span>
           </header>
+          <div class="ring-clearance" aria-hidden="true"></div>
           <div class="detail-score">
-            <strong id="detail-current"></strong>
-            <span id="detail-target"></span>
+            <span>Skill score<strong id="detail-current"></strong></span>
+            <span>Target<strong id="detail-target"></strong></span>
+            <span>Activity<strong id="detail-activity" aria-label="Today's activity"></strong></span>
           </div>
           <svg id="history" class="history" viewBox="0 0 156 30" preserveAspectRatio="none" role="img" aria-label="14-day sample score history">
             <defs>
@@ -43,10 +63,14 @@
             <polyline id="history-line" pathLength="1" />
           </svg>
           <div class="detail-reading"><span id="detail-raw"></span><span id="detail-gap"></span></div>
-          <footer class="detail-footer"><span id="detail-sync"></span><button id="practice" type="button">Practice</button></footer>
+          <footer class="detail-footer"><span id="detail-sync"></span><button id="practice" type="button">Try sample</button></footer>
         </section>
       </section>
-      <p id="hint" class="hint">Hover a node · Click to pin</p>
+      <footer class="hud-footer">
+        <span class="preview-status">Preview data</span>
+        <p id="hint" class="hint">Click or Enter to pin</p>
+        <span class="connection-status">No live sync</span>
+      </footer>
     </main>
     <script type="module" src="./src/main.js"></script>
   </body>
