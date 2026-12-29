@@ -108,9 +108,6 @@ function updateScores() {
 }
 
 function updateDisplayedScores() {
-  const overall = String(Math.round(displayed.reduce((sum, value) => sum + value, 0) / displayed.length));
-  const total = byId('overall-score');
-  if (total.textContent !== overall) total.textContent = overall;
   for (const [index, value] of displayed.entries()) {
     const score = String(Math.round(value));
     const rimValue = byId('axis-' + index).querySelector('.rim-value');
@@ -130,7 +127,6 @@ function buildChart() {
   // Give the diagonal rings clearance for the centered cards at smaller widths.
   const rimWidth = Math.min(width / 2 - 24, Math.max(rim, width * 0.29 + Math.max(0, 475 - width) * 0.42));
   geometry = { width, height, x, y, radius, rim, rimWidth };
-  radar.style.setProperty('--radar-center', `${y}px`);
   chart.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
   chart.innerHTML = `<defs>
     <linearGradient id="current-fill" x1="0%" y1="100%" x2="100%" y2="0%">
