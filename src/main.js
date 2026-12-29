@@ -452,15 +452,24 @@ if (isNative) {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     if (event.target.closest('button, .detail, .target-handle')) return;
-    drag = { id: event.pointerId, x: event.screenX, y: event.screenY, moving: false };
-    event.target.setPointerCapture(event.pointerId);
+    const scale = window.devicePixelRatio;
+    drag = {
+      id: event.pointerId,
+      x: isWindows ? event.clientX : event.screenX,
+      y: isWindows ? event.clientY : event.screenY,
+      grabX: Math.round(event.clientX * scale),
+      grabY: Math.round(event.clientY * scale),
+      moving: false,
+    };
+    // The wallpaper plugin already forwards the pressed pointer outside the window.
+    if (!isWindows) event.target.setPointerCapture(event.pointerId);
   });
-  widget.addEventListener('pointermove', (event) => {
+  window.addEventListener('pointermove', (event) => {
     if (drag?.id !== event.pointerId) return;
-    const dx = event.screenX - drag.x;
-    const dy = event.screenY - drag.y;
-    if (!drag.moving && Math.hypot(dx, dy) <= 5) return;
     if (!drag.moving) {
+      const x = isWindows ? event.clientX : event.screenX;
+      const y = isWindows ? event.clientY : event.screenY;
+      if (Math.hypot(x - drag.x, y - drag.y) <= 5) return;
       drag.moving = true;
       suppressClick = true;
       cancelClose();
@@ -473,16 +482,16 @@ if (isNative) {
       }
     }
     if (isWindows) {
-      drag.x = event.screenX;
-      drag.y = event.screenY;
-      invoke('move_desktop_widget', { dx, dy }).catch(console.error);
+      const { grabX, grabY } = drag;
+      invoke('move_desktop_widget', { grabX, grabY }).catch(console.error);
     }
   });
-  const endDrag = () => {
+  const endDrag = (event) => {
+    if (event.type !== 'blur' && drag?.id !== event.pointerId) return;
     drag = undefined;
     document.documentElement.classList.remove('dragging');
   };
-  widget.addEventListener('lostpointercapture', endDrag);
+  if (!isWindows) widget.addEventListener('lostpointercapture', endDrag);
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
   window.addEventListener('blur', endDrag);

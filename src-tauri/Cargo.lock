@@ -2285,6 +2285,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 name = "radar-stats-widget"
 version = "0.1.0"
 dependencies = [
+ "as-wallpaper",
  "tauri",
  "tauri-build",
  "tauri-plugin-wallpaper",

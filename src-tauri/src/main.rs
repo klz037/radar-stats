@@ -51,70 +51,31 @@ fn desktop_is_foreground() -> bool {
 
 #[cfg(target_os = "windows")]
 #[tauri::command]
-fn move_desktop_widget(window: tauri::WebviewWindow, dx: f64, dy: f64) -> Result<(), String> {
-    use std::ffi::c_void;
-
-    #[repr(C)]
-    struct Rect {
-        left: i32,
-        top: i32,
-        right: i32,
-        bottom: i32,
+fn move_desktop_widget(
+    window: tauri::WebviewWindow,
+    grab_x: i32,
+    grab_y: i32,
+) -> Result<(), String> {
+    let hwnd = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+    let bounds = as_wallpaper::state(hwnd)
+        .ok_or("Desktop widget is not managed by the wallpaper plugin")?
+        .rect;
+    // Forwarded webview events use widget-relative coordinates. Read the
+    // physical cursor position so moving the widget cannot feed back into it.
+    let cursor = window
+        .cursor_position()
+        .map_err(|error| error.to_string())?;
+    let target = as_wallpaper::Rect {
+        x: (cursor.x.round() as i32).saturating_sub(grab_x),
+        y: (cursor.y.round() as i32).saturating_sub(grab_y),
+        ..bounds
+    };
+    if target == bounds {
+        return Ok(());
     }
-    #[repr(C)]
-    struct Point {
-        x: i32,
-        y: i32,
-    }
-    type Hwnd = *mut c_void;
-    #[link(name = "user32")]
-    unsafe extern "system" {
-        fn GetWindowRect(window: Hwnd, rect: *mut Rect) -> i32;
-        fn GetParent(window: Hwnd) -> Hwnd;
-        fn ScreenToClient(window: Hwnd, point: *mut Point) -> i32;
-        fn SetWindowPos(
-            window: Hwnd,
-            after: Hwnd,
-            x: i32,
-            y: i32,
-            w: i32,
-            h: i32,
-            flags: u32,
-        ) -> i32;
-    }
-
-    let hwnd = window.hwnd().map_err(|error| error.to_string())?.0;
-    let scale = window.scale_factor().map_err(|error| error.to_string())?;
-    // Desktop-layer windows are child windows. Move in their parent's coordinates.
-    unsafe {
-        let mut bounds = std::mem::MaybeUninit::<Rect>::uninit();
-        if GetWindowRect(hwnd, bounds.as_mut_ptr()) == 0 {
-            return Err(std::io::Error::last_os_error().to_string());
-        }
-        let bounds = bounds.assume_init();
-        let mut point = Point {
-            x: bounds.left.saturating_add((dx * scale).round() as i32),
-            y: bounds.top.saturating_add((dy * scale).round() as i32),
-        };
-        let parent = GetParent(hwnd);
-        if !parent.is_null() && ScreenToClient(parent, &mut point) == 0 {
-            return Err(std::io::Error::last_os_error().to_string());
-        }
-        const KEEP_SIZE_ORDER_AND_FOCUS: u32 = 0x0001 | 0x0004 | 0x0010;
-        if SetWindowPos(
-            hwnd,
-            std::ptr::null_mut(),
-            point.x,
-            point.y,
-            0,
-            0,
-            KEEP_SIZE_ORDER_AND_FOCUS,
-        ) == 0
-        {
-            return Err(std::io::Error::last_os_error().to_string());
-        }
-    }
-    Ok(())
+    // The wallpaper plugin reconciles the window against its stored placement.
+    as_wallpaper::set_placement(hwnd, as_wallpaper::Placement::Rect(target))
+        .map_err(|error| error.to_string())
 }
 
 fn size_widget(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
