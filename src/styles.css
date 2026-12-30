@@ -473,6 +473,7 @@ body {
   inset: 0;
   border: 1.5px solid var(--warm);
   border-radius: inherit;
+  box-shadow: inset 0 0 6px rgb(255 155 84 / 80%);
   mask:
     linear-gradient(#fff 0 0) top left / 12px 12px no-repeat,
     linear-gradient(#fff 0 0) top right / 12px 12px no-repeat,
@@ -505,7 +506,11 @@ body {
 @supports (backdrop-filter: blur(26px)) {
   .detail.visible {
     background:
-      radial-gradient(ellipse at top left, rgb(145 186 234 / 8%), transparent 68%),
+      radial-gradient(
+        ellipse at top left,
+        rgb(145 186 234 / 8%),
+        transparent 68%
+      ),
       linear-gradient(150deg, rgb(8 18 35 / 62%), rgb(7 17 35 / 72%));
     backdrop-filter: blur(26px) saturate(1.1);
   }
@@ -525,7 +530,7 @@ body {
   height: 6px;
   border-radius: 50%;
   background: var(--warm);
-  box-shadow: 0 0 6px rgb(255 164 83 / 58%);
+  box-shadow: 0 0 6px rgb(255 164 83 / 70%);
   content: "";
 }
 .detail-heading h2 {
@@ -548,6 +553,7 @@ body {
 }
 .detail-score #detail-target {
   color: #ffd3ab;
+  text-shadow: 0 0 8px rgb(255 156 76 / 42%);
 }
 .detail-heading > span,
 .detail-score dt,
@@ -600,15 +606,23 @@ body {
   color: var(--text);
   font-weight: 500;
 }
-#detail-gap {
+#detail-score-status {
   color: #ffd3ab;
+  text-shadow: 0 0 6px rgb(255 156 76 / 30%);
 }
 .detail-footer button {
   min-height: 28px;
   padding: 2px 6px;
   border: 1px solid rgb(255 178 111 / 52%);
   border-radius: 6px;
-  background: linear-gradient(150deg, rgb(255 160 90 / 19%), rgb(255 160 90 / 6%));
+  background: linear-gradient(
+    150deg,
+    rgb(255 160 90 / 19%),
+    rgb(255 160 90 / 6%)
+  );
+  box-shadow:
+    0 0 8px rgb(255 156 76 / 21%),
+    inset 0 0 5px rgb(255 156 76 / 12%);
   color: #ffe0c3;
   font: inherit;
   cursor: pointer;
@@ -627,6 +641,7 @@ body {
   stroke: var(--warm);
   stroke-width: 1.6;
   stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgb(255 149 72 / 46%));
 }
 .history .drawing {
   stroke-dasharray: 1;
@@ -686,13 +701,20 @@ body {
   stroke: rgb(141 165 207 / 19%);
   stroke-width: 1;
 }
-.target-shape {
+.target-shape,
+.target-halo {
   fill: none;
-  stroke: var(--warm);
-  stroke-width: 1.6;
-  stroke-dasharray: 5 7;
+  stroke-dasharray: 6 6;
   stroke-dashoffset: var(--dash-travel, 0);
   stroke-linejoin: round;
+}
+.target-halo {
+  stroke: rgb(255 143 87 / 23%);
+  stroke-width: 4.5;
+}
+.target-shape {
+  stroke: var(--warm);
+  stroke-width: 1.85;
 }
 .target-handle {
   cursor: grab;
@@ -705,10 +727,11 @@ body {
 }
 .target-mark {
   fill: none;
-  stroke: var(--warm);
-  stroke-width: 1.5;
+  stroke: #ff9a77;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgb(255 132 86 / 70%));
 }
 .target-handle:is(:hover, :focus-visible, .is-dragging) .target-mark {
   stroke: #fff0cd;
@@ -818,7 +841,8 @@ body {
     will-change: auto;
     opacity: var(--ambient-color, 0.75);
   }
-  .target-shape {
+  .target-shape,
+  .target-halo {
     stroke-dashoffset: 0;
   }
   .ring-progress,

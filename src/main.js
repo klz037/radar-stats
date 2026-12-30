@@ -162,10 +162,9 @@ function renderCurrent() {
 }
 
 function renderTargets() {
-  byId("target-shape").setAttribute(
-    "points",
-    pointsFor(stats.map(({ target }) => target)),
-  );
+  const points = pointsFor(stats.map(({ target }) => target));
+  byId("target-shape").setAttribute("points", points);
+  byId("target-halo").setAttribute("points", points);
   for (const [index, stat] of stats.entries()) {
     const node = byId("target-" + index);
     const { x, y } = point(index, (geometry.radius * stat.target) / 100);
@@ -245,6 +244,7 @@ function buildChart() {
       return `<line class="axis-spoke" x1="${geometry.x}" y1="${geometry.y}" x2="${x}" y2="${y}" />`;
     })
     .join("")}
+  <polygon id="target-halo" class="target-halo" aria-hidden="true" />
   <polygon id="target-shape" class="target-shape" />
   <polygon id="current-shape" class="current-shape" />
   <polygon id="current-halo" class="current-edge-halo" />
@@ -318,12 +318,13 @@ function updateDetail(index, animateHistory = false) {
   byId("detail-activity").textContent = stat.dailyActivity + "%";
   byId("detail-raw-label").textContent = stat.rawLabel + ":";
   byId("detail-raw").textContent = stat.raw;
-  const gap = byId("detail-gap");
-  gap.textContent = stat.rusting
-    ? "Score decaying"
+  const status = byId("detail-score-status");
+  status.textContent = stat.rusting
+    ? "Skill decaying"
     : stat.current >= stat.target
       ? "At target"
-      : stat.target - stat.current + " to target";
+      : "";
+  status.hidden = !status.textContent;
   byId("detail-sync").textContent = stat.confidence ? "Preview" : "Not synced";
   const scores = history[index];
   const low = Math.min(...scores);
