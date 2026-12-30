@@ -1,6 +1,67 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::Manager;
+mod health;
+mod providers;
+mod telemetry;
+
+use std::{path::PathBuf, time::Duration};
+use tauri::{Emitter, Manager, State};
+use telemetry::{SharedStore, TelemetryStore, TelemetryView};
+
+#[tauri::command]
+async fn get_telemetry(state: State<'_, SharedStore>) -> Result<TelemetryView, String> {
+    Ok(state.lock().await.view())
+}
+
+#[tauri::command]
+async fn refresh_telemetry(
+    app: tauri::AppHandle,
+    state: State<'_, SharedStore>,
+) -> Result<TelemetryView, String> {
+    providers::refresh_all(&app, &state).await
+}
+
+#[tauri::command]
+async fn log_physique_event(
+    app: tauri::AppHandle,
+    state: State<'_, SharedStore>,
+    kind: String,
+) -> Result<TelemetryView, String> {
+    let view = state.lock().await.log_physique_event(&kind)?;
+    app.emit("telemetry-updated", &view)
+        .map_err(|error| format!("Could not emit telemetry update: {error}"))?;
+    Ok(view)
+}
+
+#[tauri::command]
+async fn log_paper_reading(
+    app: tauri::AppHandle,
+    state: State<'_, SharedStore>,
+) -> Result<TelemetryView, String> {
+    let view = state.lock().await.log_paper_reading()?;
+    app.emit("telemetry-updated", &view)
+        .map_err(|error| format!("Could not emit telemetry update: {error}"))?;
+    Ok(view)
+}
+
+#[tauri::command]
+async fn finish_book(
+    app: tauri::AppHandle,
+    state: State<'_, SharedStore>,
+    next_title: String,
+) -> Result<TelemetryView, String> {
+    let view = state.lock().await.finish_book(&next_title)?;
+    app.emit("telemetry-updated", &view)
+        .map_err(|error| format!("Could not emit telemetry update: {error}"))?;
+    Ok(view)
+}
+
+fn telemetry_directory(app: &tauri::AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    if let Some(app_data) = std::env::var_os("APPDATA") {
+        return Ok(PathBuf::from(app_data).join("Radar Stats"));
+    }
+    Ok(app.path().app_config_dir()?.join("Radar Stats"))
+}
 
 #[tauri::command]
 fn desktop_is_foreground() -> bool {
@@ -120,16 +181,78 @@ fn main() {
     #[cfg(target_os = "windows")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         desktop_is_foreground,
-        move_desktop_widget
+        move_desktop_widget,
+        get_telemetry,
+        refresh_telemetry,
+        log_physique_event,
+        log_paper_reading,
+        finish_book
     ]);
     #[cfg(not(target_os = "windows"))]
-    let builder = builder.invoke_handler(tauri::generate_handler![desktop_is_foreground]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        desktop_is_foreground,
+        get_telemetry,
+        refresh_telemetry,
+        log_physique_event,
+        log_paper_reading,
+        finish_book
+    ]);
     builder
         .setup(|app| {
+            let store = std::sync::Arc::new(tokio::sync::Mutex::new(
+                TelemetryStore::open(&telemetry_directory(app.handle())?)
+                    .map_err(std::io::Error::other)?,
+            ));
+            let listener = health::bind().map_err(std::io::Error::other)?;
+            app.manage(store.clone());
+
             let window = app
                 .get_webview_window("main")
                 .expect("main widget window should exist");
             size_widget(&window)?;
+
+            let health_app = app.handle().clone();
+            let health_store = store.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(error) = health::serve(listener, health_app, health_store).await {
+                    eprintln!("{error}");
+                }
+            });
+
+            let poll_app = app.handle().clone();
+            let poll_store = store.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(error) = providers::refresh_if_stale(&poll_app, &poll_store).await {
+                    eprintln!("Background provider refresh failed: {error}");
+                }
+                let mut interval = tokio::time::interval(Duration::from_secs(8 * 60 * 60));
+                interval.tick().await;
+                loop {
+                    interval.tick().await;
+                    if let Err(error) = providers::refresh_all(&poll_app, &poll_store).await {
+                        eprintln!("Background provider refresh failed: {error}");
+                    }
+                }
+            });
+
+            let clock_app = app.handle().clone();
+            let clock_store = store.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut interval = tokio::time::interval(Duration::from_secs(60));
+                interval.tick().await;
+                loop {
+                    interval.tick().await;
+                    let result = clock_store.lock().await.update_clock();
+                    match result {
+                        Ok(view) => {
+                            if let Err(error) = clock_app.emit("telemetry-updated", &view) {
+                                eprintln!("Could not emit clock telemetry update: {error}");
+                            }
+                        }
+                        Err(error) => eprintln!("Could not update telemetry clock: {error}"),
+                    }
+                }
+            });
 
             #[cfg(target_os = "windows")]
             {

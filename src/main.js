@@ -1,80 +1,86 @@
 ﻿import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import telemetrySeed from "../telemetry.json";
 
 const stats = [
   {
-    id: "blitz",
-    label: "Blitz",
-    shortLabel: "Blitz",
-    current: 78,
-    target: 91,
-    dailyActivity: 64,
-    source: "Chess.com",
-    rawLabel: "Rating",
-    raw: "1,284",
-    trend: 1.3,
-  },
-  {
     id: "tactics",
     label: "Tactics",
-    shortLabel: "Tactics",
-    current: 57,
-    target: 84,
-    dailyActivity: 82,
+    shortLabel: "TACT",
+    current: 0,
+    target: 10,
+    dailyActivity: 0,
     source: "ChessTempo",
     rawLabel: "Rating",
-    raw: "1,742",
-    trend: 0.7,
+    raw: "2100",
+    goal: "2200",
+    trend14d: Array(14).fill(0),
   },
   {
-    id: "CP",
-    label: "CP",
-    shortLabel: "CP",
-    current: 68,
-    target: 86,
-    dailyActivity: 41,
+    id: "analytics",
+    label: "Analytics",
+    shortLabel: "ALYT",
+    current: 0,
+    target: 10,
+    dailyActivity: 0,
     source: "LeetCode",
-    rawLabel: "Solved",
-    raw: "112",
-    trend: 1,
+    rawLabel: "Solved 7d",
+    raw: "0",
+    goal: "NOT SET",
+    trend14d: Array(14).fill(0),
   },
   {
-    id: "language",
-    label: "Language",
-    shortLabel: "Lang",
-    current: 43,
-    target: 77,
-    dailyActivity: 53,
+    id: "physique",
+    label: "Physique",
+    shortLabel: "PHYQ",
+    current: 0,
+    target: 10,
+    dailyActivity: 0,
+    source: "Manual + Apple Health",
+    rawLabel: "7d sessions",
+    raw: "0",
+    goal: "4 CARDIO / 2 STRENGTH",
+    trend14d: Array(14).fill(0),
+  },
+  {
+    id: "discipline",
+    label: "Discipline",
+    shortLabel: "DISC",
+    current: 0,
+    target: 10,
+    dailyActivity: 0,
+    source: "Apple Health (Sleep)",
+    rawLabel: "7d sleep avg",
+    raw: "0.0h",
+    goal: "8.0h",
+    trend14d: Array(14).fill(0),
+  },
+  {
+    id: "linguistics",
+    label: "Linguistics",
+    shortLabel: "LGST",
+    current: 0,
+    target: 10,
+    dailyActivity: 0,
     source: "Duolingo",
     rawLabel: "Streak",
-    raw: "3 days",
-    trend: -1.1,
-    rusting: true,
+    raw: "0 days",
+    goal: "NOT SET",
+    trend14d: Array(14).fill(0),
   },
   {
-    id: "fitness",
-    label: "Fitness",
-    shortLabel: "Fitness",
-    current: 74,
-    target: 89,
-    dailyActivity: 72,
-    source: "Apple Health",
-    rawLabel: "Distance",
-    raw: "21 km/wk",
-    trend: 0.9,
-  },
-  {
-    id: "reading",
-    label: "Reading",
-    shortLabel: "Reading",
-    current: 62,
-    target: 82,
-    dailyActivity: 28,
-    source: "Self-input",
-    rawLabel: "Pace",
-    raw: "2 books/mo",
-    trend: 0.6,
-    confidence: "self-reported",
+    id: "cognition",
+    label: "Cognition",
+    shortLabel: "READ",
+    current: 0,
+    target: 10,
+    dailyActivity: 0,
+    source: "Paper Books",
+    rawLabel: "Active days",
+    raw: "0 / 7",
+    goal: "1 DAILY LOG",
+    trend14d: Array(14).fill(0),
   },
 ];
 
@@ -94,17 +100,12 @@ const widestAxis = Math.max(
 );
 const closeDelay = 220;
 const displayed = stats.map(({ current }) => current);
-const history = stats.map(({ current, trend }, index) =>
-  Array.from({ length: 14 }, (_, day) =>
-    Math.min(
-      100,
-      Math.max(
-        0,
-        current - trend * (13 - day) + Math.sin(day * 1.7 + index * 2) * 2,
-      ),
-    ),
-  ),
-);
+const emptyView = {
+  telemetry: telemetrySeed,
+  scores: Object.fromEntries(stats.map((stat) => [stat.id, 0])),
+};
+let telemetryView = emptyView;
+let hasTelemetry = false;
 
 let geometry;
 let active = -1;
@@ -136,7 +137,7 @@ function pointsFor(values) {
 }
 
 function renderCurrent() {
-  const points = pointsFor(displayed);
+  const points = pointsFor(displayed.map((score) => score * 10));
   for (const id of [
     "current-shape",
     "current-edge",
@@ -146,7 +147,7 @@ function renderCurrent() {
     byId(id).setAttribute("points", points);
   }
   for (const [index, value] of displayed.entries()) {
-    const { x, y } = point(index, (geometry.radius * value) / 100);
+    const { x, y } = point(index, (geometry.radius * value) / 10);
     const ringEdge = point(index, geometry.rim - 19);
     for (const id of ["vertex-", "grain-"]) {
       const node = byId(id + index);
@@ -162,40 +163,41 @@ function renderCurrent() {
 }
 
 function renderTargets() {
-  const points = pointsFor(stats.map(({ target }) => target));
+  const points = pointsFor(stats.map(({ target }) => target * 10));
   byId("target-shape").setAttribute("points", points);
   byId("target-halo").setAttribute("points", points);
   for (const [index, stat] of stats.entries()) {
     const node = byId("target-" + index);
-    const { x, y } = point(index, (geometry.radius * stat.target) / 100);
+    const { x, y } = point(index, (geometry.radius * stat.target) / 10);
     const angle = (index * 360) / stats.length;
     node.setAttribute("transform", `translate(${x} ${y}) rotate(${angle})`);
-    node.setAttribute("aria-valuenow", stat.target);
+    node.setAttribute("aria-valuenow", stat.target.toFixed(1));
   }
 }
 
 function updateScores() {
   for (const [index, stat] of stats.entries()) {
     const axis = byId("axis-" + index);
+    if (!axis) continue;
     axis.style.setProperty("--activity", stat.dailyActivity);
+    axis.classList.toggle("has-activity", stat.dailyActivity > 0);
     axis.setAttribute(
       "aria-label",
       stat.label +
         ", score " +
-        stat.current +
-        ", target " +
-        stat.target +
+        stat.current.toFixed(1) +
+        " out of 10, goal " +
+        stat.goal +
         ", daily activity " +
         stat.dailyActivity +
-        " percent" +
-        (stat.confidence ? ", self-reported" : ""),
+        " percent",
     );
   }
 }
 
 function updateDisplayedScores() {
   for (const [index, value] of displayed.entries()) {
-    const score = String(Math.round(value));
+    const score = value.toFixed(1);
     const rimValue = byId("axis-" + index).querySelector(".rim-value");
     if (rimValue.textContent !== score) rimValue.textContent = score;
     if (active === index && byId("detail-current").textContent !== score)
@@ -258,7 +260,7 @@ function buildChart() {
       ) => `<circle id="grain-${index}" class="rust-grain ${stat.rusting ? "is-rusting" : ""}" r="11" />
     <circle id="vertex-${index}" class="vertex ${stat.rusting ? "vertex-rusting" : ""}" r="3.1" style="animation-delay:${index * -1.4}s" />
     <line id="leader-${index}" class="leader" />
-    <g id="target-${index}" class="target-handle" data-index="${index}" role="slider" tabindex="0" aria-label="${stat.label} target" aria-valuemin="0" aria-valuemax="100">
+    <g id="target-${index}" class="target-handle" data-index="${index}" role="slider" tabindex="0" aria-label="${stat.label} goal score" aria-valuemin="0" aria-valuemax="10">
       <rect class="target-hit" x="-14" y="-14" width="28" height="28" rx="6" />
       <path class="target-mark" d="M-8 3 0 -2 8 3" />
     </g>`,
@@ -268,14 +270,14 @@ function buildChart() {
   axes.innerHTML = stats
     .map((stat, index) => {
       const { x, y } = point(index, geometry.rim);
-      return `<button id="axis-${index}" class="rim-axis${y < geometry.y ? " upper" : ""}" type="button" data-index="${index}" tabindex="${index === keyboardAxis ? 0 : -1}" aria-controls="detail" aria-expanded="false" aria-pressed="false" style="left:${x}px;top:${y}px;--ring-enter:${index * 65}ms">
+      return `<button id="axis-${index}" class="rim-axis${y < geometry.y ? " upper" : ""}" type="button" data-index="${index}" tabindex="${index === keyboardAxis ? 0 : -1}" aria-controls="detail" aria-expanded="false" aria-pressed="false" style="left:${x}px;top:${y}px;--ring-enter:${index * 65}ms;--ring-stagger:${index * (15 / stats.length)}s">
       <svg class="rim-ring" viewBox="0 0 34 34" aria-hidden="true">
         <circle class="ring-track" cx="17" cy="17" r="14" />
         <circle class="ring-progress" cx="17" cy="17" r="14" pathLength="100" stroke="url(#activity-gradient)" transform="rotate(-90 17 17)" />
-        <circle class="ring-flow" cx="17" cy="17" r="14" pathLength="100" transform="rotate(-90 17 17)" />
       </svg>
+      <span class="ring-flow" aria-hidden="true"></span>
       <span class="rim-value" aria-hidden="true"></span>
-      <span class="rim-label" aria-hidden="true">${stat.shortLabel}${stat.confidence ? " ◌" : ""}</span>
+      <span class="rim-label" aria-hidden="true">${stat.shortLabel}</span>
     </button>`;
     })
     .join("");
@@ -307,33 +309,135 @@ function positionDetail(index) {
   detail.style.top = clamp(y, 0, geometry.height - height) + "px";
 }
 
+function providerStatus(stat, axis) {
+  const telemetry = telemetryView.telemetry;
+  if (stat.id === "physique" || stat.id === "discipline")
+    return [telemetry.meta.syncStatus.appleHealth, axis.lastSynced];
+  if (stat.id === "cognition")
+    return [axis.lastSynced ? "synced" : "not_synced", axis.lastSynced];
+  const key =
+    stat.id === "tactics"
+      ? "chesstempo"
+      : stat.id === "analytics"
+        ? "leetcode"
+        : "duolingo";
+  return [telemetry.meta.syncStatus[key], axis.lastSynced];
+}
+
+function formatSync(status, timestamp) {
+  if (status === "stale") return "STALE";
+  if (!timestamp) return "NOT SYNCED";
+  const age = Date.now() - Date.parse(timestamp);
+  if (!Number.isFinite(age) || age < 0 || age > 12 * 60 * 60 * 1000)
+    return "STALE";
+  const hours = Math.floor(age / (60 * 60 * 1000));
+  return `SYNCED • ${hours === 0 ? "<1" : hours}H AGO`;
+}
+
+function axisGoal(stat, axis) {
+  if (stat.id === "tactics")
+    return axis.goal == null ? "SET IN JSON" : `${axis.goal} rating`;
+  if (stat.id === "analytics")
+    return axis.goal == null ? "SET IN JSON" : `${axis.goal} weighted pts / 7d`;
+  if (stat.id === "linguistics")
+    return axis.goal == null ? "SET IN JSON" : `${axis.goal} days`;
+  return stat.goal;
+}
+
+function axisRaw(stat, axis) {
+  if (stat.id === "tactics") return `${Math.round(axis.rawMetric)} rating`;
+  if (stat.id === "analytics") {
+    const { easy, medium, hard } = axis.breakdown;
+    return `${Math.round(axis.rawMetric)} · E${easy} M${medium} H${hard}`;
+  }
+  if (stat.id === "physique") {
+    const { cardio, strength } = axis.components;
+    return `Run ${cardio.runSessions7d} · Soccer ${cardio.soccerSessions7d} · Lift ${strength.completedSessions7d}`;
+  }
+  if (stat.id === "discipline")
+    return `${axis.rawMetric.toFixed(1)}h avg · ${axis.sleepLastNightHrs.toFixed(1)}h last`;
+  if (stat.id === "linguistics")
+    return `${Math.round(axis.rawMetric)} days · ${Math.round(axis.xpToday)} XP`;
+  return axis.activeBook || "No active book";
+}
+
+function activityFor(stat, axis) {
+  if (stat.id === "tactics") return axis.activityTodayPct;
+  if (stat.id === "analytics") {
+    const points =
+      axis.breakdown.easy + 2 * axis.breakdown.medium + 3 * axis.breakdown.hard;
+    return axis.goal > 0 ? Math.min(100, (points / axis.goal) * 100) : 0;
+  }
+  if (stat.id === "physique") {
+    const { dailyFloor } = axis.components;
+    return (
+      ((dailyFloor.plankDoneToday ? 1 : 0) +
+        (dailyFloor.pushupDoneToday ? 1 : 0) +
+        Math.min(1, dailyFloor.stepsToday / dailyFloor.stepsTarget)) *
+      (100 / 3)
+    );
+  }
+  if (stat.id === "discipline")
+    return Math.min(100, (axis.sleepLastNightHrs / axis.sleepTargetHrs) * 100);
+  if (stat.id === "linguistics") return Math.min(100, axis.xpToday);
+  return axis.loggedToday ? 100 : 0;
+}
+
+function configureActions(stat, axis) {
+  const visibleActions =
+    stat.id === "physique"
+      ? ["run", "soccer", "lift", "floor"]
+      : stat.id === "cognition"
+        ? ["paper", "finish-book"]
+        : [];
+  for (const button of detail.querySelectorAll("[data-action]")) {
+    button.hidden = !visibleActions.includes(button.dataset.action);
+    button.disabled = !isNative;
+  }
+  const floor = detail.querySelector('[data-action="floor"]');
+  if (floor)
+    floor.disabled =
+      !isNative ||
+      (axis.components?.dailyFloor.plankDoneToday &&
+        axis.components.dailyFloor.pushupDoneToday);
+  const paper = detail.querySelector('[data-action="paper"]');
+  if (paper) paper.disabled = !isNative || axis.loggedToday;
+  const finish = detail.querySelector('[data-action="finish-book"]');
+  if (finish) finish.disabled = !isNative || !axis.activeBook.trim();
+}
+
 function updateDetail(index, animateHistory = false) {
   const stat = stats[index];
+  const axis = telemetryView.telemetry.axes[stat.id];
+  const [syncStatus, lastSynced] = providerStatus(stat, axis);
+  const scores = Array.isArray(axis.trend14d) ? axis.trend14d : [];
+  const trend = scores.length ? scores : Array(14).fill(0);
   byId("detail-name").textContent = stat.label;
-  byId("detail-source").textContent = stat.confidence
-    ? "Self-reported"
-    : stat.source;
-  byId("detail-current").textContent = Math.round(displayed[index]);
-  byId("detail-target").textContent = stat.target;
-  byId("detail-activity").textContent = stat.dailyActivity + "%";
+  byId("detail-source").textContent = stat.source;
+  byId("detail-current").textContent = displayed[index].toFixed(1);
+  byId("detail-target").textContent = axisGoal(stat, axis);
+  byId("detail-activity").textContent = `${Math.round(stat.dailyActivity)}%`;
   byId("detail-raw-label").textContent = stat.rawLabel + ":";
-  byId("detail-raw").textContent = stat.raw;
-  const status = byId("detail-score-status");
-  status.textContent = stat.rusting
-    ? "Skill decaying"
-    : stat.current >= stat.target
-      ? "At target"
-      : "";
-  status.hidden = !status.textContent;
-  byId("detail-sync").textContent = stat.confidence ? "Preview" : "Not synced";
-  const scores = history[index];
-  const low = Math.min(...scores);
-  const span = Math.max(20, Math.max(...scores) - low);
-  const points = scores
+  byId("detail-raw").textContent = axisRaw(stat, axis);
+  const scoreStatus = byId("detail-score-status");
+  scoreStatus.textContent =
+    ["tactics", "analytics", "linguistics"].includes(stat.id) &&
+    axis.goal == null
+      ? "GOAL REQUIRED"
+      : stat.rusting
+        ? "DECAYING"
+        : stat.current >= 9.99
+          ? "GOAL MET"
+          : "";
+  scoreStatus.hidden = !scoreStatus.textContent;
+  byId("detail-sync").textContent = formatSync(syncStatus, lastSynced);
+  const low = Math.min(...trend);
+  const span = Math.max(0.2, Math.max(...trend) - low);
+  const points = trend
     .map(
       (score, day) =>
         2 +
-        (day * 152) / (scores.length - 1) +
+        (day * 152) / (trend.length - 1) +
         "," +
         (25 - (22 * (score - low)) / span),
     )
@@ -342,8 +446,9 @@ function updateDetail(index, animateHistory = false) {
   byId("history-fill").setAttribute("points", points + " 154,30 2,30");
   byId("history").setAttribute(
     "aria-label",
-    `14-day sample score history, from ${Math.round(scores[0])} to ${Math.round(scores.at(-1))}`,
+    `14-day score history, from ${Number(trend[0]).toFixed(1)} to ${Number(trend.at(-1)).toFixed(1)}`,
   );
+  configureActions(stat, axis);
   if (animateHistory && !reduceMotion.matches) {
     const line = byId("history-line");
     line.classList.remove("drawing");
@@ -519,7 +624,7 @@ compactToggle.addEventListener("click", () => {
 new ResizeObserver(buildChart).observe(radar);
 
 function setTarget(index, value) {
-  stats[index].target = clamp(Math.round(value), 0, 100);
+  stats[index].target = clamp(Math.round(value * 10) / 10, 0, 10);
   renderTargets();
   updateScores();
   if (active === index) updateDetail(index);
@@ -543,7 +648,7 @@ chart.addEventListener("pointermove", (event) => {
   const y = event.clientY - bounds.top - geometry.y;
   setTarget(
     index,
-    ((x * Math.cos(angle) + y * Math.sin(angle)) * 100) / geometry.radius,
+    ((x * Math.cos(angle) + y * Math.sin(angle)) * 10) / geometry.radius,
   );
 });
 chart.addEventListener("lostpointercapture", (event) =>
@@ -553,7 +658,7 @@ chart.addEventListener("keydown", (event) => {
   const handle = event.target.closest(".target-handle");
   if (!handle) return;
   const index = Number(handle.dataset.index);
-  const step = event.shiftKey ? 5 : 1;
+  const step = event.shiftKey ? 0.5 : 0.1;
   const target = stats[index].target;
   const values = {
     ArrowUp: target + step,
@@ -561,7 +666,7 @@ chart.addEventListener("keydown", (event) => {
     ArrowDown: target - step,
     ArrowLeft: target - step,
     Home: 0,
-    End: 100,
+    End: 10,
   };
   if (!Object.prototype.hasOwnProperty.call(values, event.key)) return;
   event.preventDefault();
@@ -581,27 +686,17 @@ function settleScores() {
   }
 }
 
-function practiceStat(index) {
-  const stat = stats[index];
-  const from = [...displayed];
-  const recovered = stat.rusting;
-  const previousActivity = stat.dailyActivity;
-  stat.current = Math.min(100, stat.current + 7);
-  stat.dailyActivity = Math.min(100, stat.dailyActivity + 3);
-  stat.rusting = false;
-  history[index][history[index].length - 1] = stat.current;
-  const vertex = byId("vertex-" + index);
-  vertex.classList.remove("vertex-rusting");
-  byId("grain-" + index).classList.remove("is-rusting");
-  updateScores();
-  if (active === index) updateDetail(index, true);
-  if (reduceMotion.matches || !visible) {
+function animateScores(from) {
+  if (!geometry || reduceMotion.matches || !visible) {
     settleScores();
     return;
   }
-  if (recovered) vertex.classList.add("vertex-recovering");
-  if (previousActivity < 100 && stat.dailyActivity === 100)
-    byId("axis-" + index).classList.add("activity-complete");
+  if (
+    from.every((value, index) => Math.abs(value - stats[index].current) < 0.001)
+  ) {
+    settleScores();
+    return;
+  }
   cancelAnimationFrame(springFrame);
   const sweep = byId("spring-sweep");
   sweep.classList.remove("is-sweeping");
@@ -633,8 +728,127 @@ function practiceStat(index) {
   };
   springFrame = requestAnimationFrame(frame);
 }
-byId("practice").addEventListener("click", () => {
-  if (active >= 0) practiceStat(active);
+
+function connectionStatus() {
+  const telemetry = telemetryView.telemetry;
+  const statuses = [
+    [telemetry.meta.syncStatus.chesstempo, telemetry.axes.tactics.lastSynced],
+    [telemetry.meta.syncStatus.leetcode, telemetry.axes.analytics.lastSynced],
+    [telemetry.meta.syncStatus.duolingo, telemetry.axes.linguistics.lastSynced],
+    [
+      telemetry.meta.syncStatus.appleHealth,
+      telemetry.axes.discipline.lastSynced,
+    ],
+  ];
+  if (statuses.some(([status]) => status === "stale")) return "STALE";
+  if (statuses.some(([status, timestamp]) => status !== "synced" || !timestamp))
+    return "NOT SYNCED";
+  const oldestSync = statuses
+    .map(([, timestamp]) => Date.parse(timestamp))
+    .reduce((oldest, timestamp) => Math.min(oldest, timestamp), Infinity);
+  return formatSync("synced", new Date(oldestSync).toISOString());
+}
+
+function updateDayProgress() {
+  const progress =
+    hasTelemetry && isNative
+      ? telemetryView.telemetry.meta.dayProgressPct
+      : null;
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const elapsed =
+    progress == null
+      ? ((now - start) / (end - start)) * 100
+      : clamp(progress, 0, 100);
+  const percent = Math.floor(elapsed);
+  dayMeter.style.setProperty("--day-unfilled", `${100 - elapsed}%`);
+  dayMeter.setAttribute("aria-valuenow", percent);
+  dayValue.textContent = `${percent}%`;
+}
+
+function applyTelemetryView(view, animate = true) {
+  if (!view?.telemetry?.axes || !view.scores)
+    throw new Error("The telemetry response has an invalid shape.");
+  const from = [...displayed];
+  const firstUpdate = !hasTelemetry;
+  telemetryView = view;
+  hasTelemetry = true;
+  for (const [index, stat] of stats.entries()) {
+    const axis = view.telemetry.axes[stat.id];
+    const score = Number(view.scores[stat.id]);
+    if (!axis || !Number.isFinite(score))
+      throw new Error(`Telemetry is missing ${stat.id} data.`);
+    stat.current = clamp(score, 0, 10);
+    stat.goal = axisGoal(stat, axis);
+    stat.dailyActivity = clamp(activityFor(stat, axis), 0, 100);
+    stat.raw = axisRaw(stat, axis);
+    stat.trend14d = axis.trend14d;
+    stat.rusting =
+      stat.id === "cognition" &&
+      axis.hoursSinceLastLog > axis.decayRule.graceHours;
+    const vertex = byId("vertex-" + index);
+    const grain = byId("grain-" + index);
+    vertex?.classList.toggle("vertex-rusting", stat.rusting);
+    grain?.classList.toggle("is-rusting", stat.rusting);
+  }
+  updateScores();
+  byId("data-status").textContent = isNative ? "LIVE DATA" : "LOCAL DATA";
+  byId("connection-status").textContent = connectionStatus();
+  updateDayProgress();
+  if (active >= 0) updateDetail(active, true);
+  if (firstUpdate || !animate) {
+    settleScores();
+  } else {
+    animateScores(from);
+  }
+}
+
+async function runAction(command, args) {
+  if (!isNative) return;
+  try {
+    const view = await invoke(command, args);
+    applyTelemetryView(view);
+  } catch (error) {
+    console.error(`Could not run ${command}:`, error);
+    if (active >= 0) byId("detail-sync").textContent = "STALE";
+  }
+}
+
+detail.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-action]");
+  if (!button || button.disabled) return;
+  event.stopPropagation();
+  const action = button.dataset.action;
+  if (action === "run" || action === "soccer") {
+    await runAction("log_physique_event", { kind: action });
+  } else if (action === "lift") {
+    const kind = window.prompt(
+      "Log which strength session? Enter upper or lower.",
+    );
+    if (kind == null) return;
+    const normalizedKind = kind.trim().toLowerCase();
+    if (normalizedKind !== "upper" && normalizedKind !== "lower") {
+      console.error("Strength session must be either upper or lower.");
+      return;
+    }
+    await runAction("log_physique_event", { kind: normalizedKind });
+  } else if (action === "floor") {
+    const floor = telemetryView.telemetry.axes.physique.components.dailyFloor;
+    if (!floor.plankDoneToday)
+      await runAction("log_physique_event", { kind: "plank" });
+    if (
+      !telemetryView.telemetry.axes.physique.components.dailyFloor
+        .pushupDoneToday
+    )
+      await runAction("log_physique_event", { kind: "pushup" });
+  } else if (action === "paper") {
+    await runAction("log_paper_reading");
+  } else if (action === "finish-book") {
+    const nextTitle = window.prompt("Enter the next book title.");
+    if (nextTitle == null || !nextTitle.trim()) return;
+    await runAction("finish_book", { nextTitle });
+  }
 });
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
@@ -664,13 +878,7 @@ function tick() {
     clock.dateTime = time;
     date.textContent = dateFormat.format(now).replace(",", " ·");
     date.dateTime = now.toLocaleDateString("sv-SE");
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const elapsed = ((now - start) / (end - start)) * 100;
-    const percent = Math.floor(elapsed);
-    dayMeter.style.setProperty("--day-unfilled", `${100 - elapsed}%`);
-    dayMeter.setAttribute("aria-valuenow", percent);
-    dayValue.textContent = `${percent}%`;
+    updateDayProgress();
   }
 }
 
@@ -702,13 +910,6 @@ function paintAmbientFrame() {
   );
   chart.style.setProperty("--edge-light", (0.08 + wave(7.5) * 0.16).toFixed(3));
   chart.style.setProperty("--rust-light", (0.42 + wave(4.5) * 0.25).toFixed(3));
-  for (const [index, ring] of [...axes.children].entries()) {
-    const shimmer = (seconds / 5.4 + index * 0.13) % 1;
-    ring.style.setProperty(
-      "--shimmer-offset",
-      (-shimmer * stats[index].dailyActivity).toFixed(2),
-    );
-  }
 }
 
 function resetAmbientTimer() {
@@ -813,12 +1014,17 @@ if (isNative) {
   );
 }
 
-if (
-  new URLSearchParams(window.location.search).get("motion-demo") ===
-  "spring-sweep"
-) {
-  window.setTimeout(
-    () => practiceStat(stats.findIndex((stat) => stat.id === "language")),
-    200,
-  );
+if (isNative) {
+  (async () => {
+    try {
+      await listen("telemetry-updated", (event) =>
+        applyTelemetryView(event.payload),
+      );
+      applyTelemetryView(await invoke("get_telemetry"), false);
+    } catch (error) {
+      console.error("Could not initialize telemetry:", error);
+    }
+  })();
+} else {
+  applyTelemetryView(emptyView, false);
 }

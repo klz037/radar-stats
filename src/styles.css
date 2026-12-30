@@ -379,7 +379,8 @@ body {
 .rim-label {
   transition: opacity 180ms steps(3, end);
 }
-.has-axis .rim-axis:not(.active):not(:focus-visible) .rim-ring {
+.has-axis .rim-axis:not(.active):not(:focus-visible) .rim-ring,
+.has-axis .rim-axis:not(.active):not(:focus-visible) .ring-flow::before {
   opacity: 0.4;
 }
 .rim-axis.active .rim-label {
@@ -393,13 +394,10 @@ body {
   stroke: rgb(143 191 222 / 40%);
   stroke-width: 2.4;
 }
-.ring-progress,
-.ring-flow {
+.ring-progress {
   fill: none;
   stroke-width: 2.4;
   stroke-linecap: round;
-}
-.ring-progress {
   stroke-dasharray: var(--activity) 100;
   animation: ring-enter 980ms steps(15, end) var(--ring-enter) both;
 }
@@ -426,10 +424,54 @@ body {
   }
 }
 .ring-flow {
-  stroke: #d7fbff;
-  stroke-dasharray: 3 100;
-  opacity: 0.74;
-  stroke-dashoffset: var(--shimmer-offset, 0);
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.rim-axis.has-activity .ring-flow {
+  display: block;
+  animation: ring-shimmer 15s calc(1350ms + var(--ring-stagger)) infinite both;
+  will-change: transform, opacity;
+}
+.ring-flow::before {
+  position: absolute;
+  top: calc(3 / 34 * 100%);
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #d7fbff;
+  box-shadow: 0 0 4px rgb(160 240 255 / 60%);
+  content: "";
+}
+/* A five-second pass at 30 fps, followed by a quiet interval. */
+@keyframes ring-shimmer {
+  from {
+    transform: rotate(0deg);
+    opacity: 0;
+    visibility: visible;
+    animation-timing-function: steps(18, end);
+  }
+  4% {
+    transform: rotate(calc(var(--activity) * 0.432deg));
+    opacity: 0.8;
+    animation-timing-function: steps(117, end);
+  }
+  30% {
+    transform: rotate(calc(var(--activity) * 3.24deg));
+    opacity: 0.8;
+    visibility: visible;
+    animation-timing-function: steps(15, end);
+  }
+  33.333333%,
+  to {
+    transform: rotate(calc(var(--activity) * 3.6deg));
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 .activity-stop-a {
   stop-color: #8cecff;
@@ -553,7 +595,7 @@ body {
 }
 .detail-score #detail-target {
   color: #ffd3ab;
-  text-shadow: 0 0 8px rgb(255 156 76 / 42%);
+  text-shadow: 0 0 8px rgb(255 156 76 / 80%);
 }
 .detail-heading > span,
 .detail-score dt,
@@ -851,9 +893,13 @@ body {
   .history .drawing {
     animation: none !important;
   }
-  .spring-sweep,
-  .ring-flow {
+  .spring-sweep {
     opacity: 0;
+  }
+  .rim-axis.has-activity .ring-flow {
+    display: none;
+    animation: none;
+    will-change: auto;
   }
   .history .drawing {
     stroke-dashoffset: 0;

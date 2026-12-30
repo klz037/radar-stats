@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "version": "3.0",
+    "lastUpdated": "",
+    "dayProgressPct": 0.0,
+    "overallScore": 0.0,
+    "overallMethod": "geometric_mean",
+    "syncStatus": {
+      "chesstempo": "not_synced",
+      "leetcode": "not_synced",
+      "duolingo": "not_synced",
+      "appleHealth": "not_synced"
+    }
+  },
+  "axes": {
+    "tactics": {
+      "goal": null,
+      "rawMetric": 0.0,
+      "rawUnit": "rating",
+      "activityTodayPct": 0.0,
+      "gap": null,
+      "trend14d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "lastSynced": ""
+    },
+    "analytics": {
+      "goal": null,
+      "rawMetric": 0.0,
+      "rawUnit": "solved_7d",
+      "breakdown": {
+        "easy": 0,
+        "medium": 0,
+        "hard": 0
+      },
+      "trend14d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "lastSynced": ""
+    },
+    "physique": {
+      "components": {
+        "cardio": {
+          "weight": 0.4,
+          "targetSessions7d": 4,
+          "soccerSessions7d": 0,
+          "runSessions7d": 0,
+          "completedSessions7d": 0
+        },
+        "strength": {
+          "weight": 0.35,
+          "targetSessions7d": 2,
+          "upperDone7d": false,
+          "lowerDone7d": false,
+          "completedSessions7d": 0
+        },
+        "dailyFloor": {
+          "weight": 0.25,
+          "plankDoneToday": false,
+          "plankSeconds": 0,
+          "pushupDay": 0,
+          "pushupTargetToday": 1,
+          "pushupDoneToday": false,
+          "stepsToday": 0,
+          "stepsTarget": 7000
+        }
+      },
+      "trend14d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "lastSynced": ""
+    },
+    "discipline": {
+      "rawMetric": 0.0,
+      "rawUnit": "hrs_avg_7d",
+      "sleepLastNightHrs": 0.0,
+      "sleepTargetHrs": 8.0,
+      "trend14d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "lastSynced": ""
+    },
+    "linguistics": {
+      "goal": null,
+      "rawMetric": 0.0,
+      "rawUnit": "streak_days",
+      "xpToday": 0.0,
+      "trend14d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "lastSynced": ""
+    },
+    "cognition": {
+      "activeBook": "",
+      "bookStartedDate": "",
+      "loggedToday": false,
+      "activeDays7d": 0,
+      "hoursSinceLastLog": 0.0,
+      "decayRule": {
+        "boostPerLog": 20.0,
+        "graceHours": 48.0,
+        "decayPerMissedDay": 5.0
+      },
+      "trend14d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "lastSynced": ""
+    }
+  }
+}

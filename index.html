@@ -42,7 +42,7 @@
           </header>
           <dl class="detail-score">
             <div><dt>Score</dt><dd id="detail-current"></dd></div>
-            <div><dt>Target</dt><dd id="detail-target"></dd></div>
+            <div><dt>Goal</dt><dd id="detail-target"></dd></div>
             <div><dt>Activity today</dt><dd id="detail-activity"></dd></div>
           </dl>
           <figure class="detail-trend">
@@ -61,14 +61,19 @@
           <div class="detail-reading"><span><span id="detail-raw-label"></span> <strong id="detail-raw"></strong></span><span id="detail-score-status" hidden></span></div>
           <footer class="detail-footer">
             <div class="detail-status"><span>Sync</span><strong id="detail-sync"></strong></div>
-            <button id="practice" type="button">Simulate practice</button>
+            <button type="button" data-action="run" hidden>[ + RUN ]</button>
+            <button type="button" data-action="soccer" hidden>[ + SOCCER ]</button>
+            <button type="button" data-action="lift" hidden>[ + LIFT ]</button>
+            <button type="button" data-action="floor" hidden>[ ✓ FLOOR ]</button>
+            <button type="button" data-action="paper" hidden>[ + LOG PAPER ]</button>
+            <button type="button" data-action="finish-book" hidden>[ FINISH BOOK ]</button>
           </footer>
         </section>
       </section>
       <footer class="hud-footer">
-        <span class="preview-status">Preview data</span>
+        <span id="data-status" class="preview-status">LOCAL DATA</span>
         <p id="hint" class="hint">Click or Enter to pin</p>
-        <span class="connection-status">No live sync</span>
+        <span id="connection-status" class="connection-status">NOT SYNCED</span>
       </footer>
     </main>
     <script type="module" src="./src/main.js"></script>
