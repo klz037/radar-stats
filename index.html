@@ -37,25 +37,32 @@
         <section id="detail" class="detail" aria-labelledby="detail-name" aria-hidden="true" inert>
           <header class="detail-heading">
             <h2 id="detail-name"></h2>
+            <span class="detail-separator" aria-hidden="true">//</span>
             <span id="detail-source"></span>
           </header>
-          <div class="ring-clearance" aria-hidden="true"></div>
-          <div class="detail-score">
-            <span>Skill score<strong id="detail-current"></strong></span>
-            <span>Target<strong id="detail-target"></strong></span>
-            <span>Activity<strong id="detail-activity" aria-label="Today's activity"></strong></span>
-          </div>
-          <svg id="history" class="history" viewBox="0 0 156 30" preserveAspectRatio="none" role="img" aria-label="14-day sample score history">
-            <defs>
-              <linearGradient id="history-gradient">
-                <stop offset="0%" stop-color="#8b7bff" />
-                <stop offset="100%" stop-color="#5ad7ff" />
-              </linearGradient>
-            </defs>
-            <polyline id="history-line" pathLength="1" />
-          </svg>
-          <div class="detail-reading"><span id="detail-raw"></span><span id="detail-gap"></span></div>
-          <footer class="detail-footer"><span id="detail-sync"></span><button id="practice" type="button">Try sample</button></footer>
+          <dl class="detail-score">
+            <div><dt>Score</dt><dd id="detail-current"></dd></div>
+            <div><dt>Target</dt><dd id="detail-target"></dd></div>
+            <div><dt>Activity today</dt><dd id="detail-activity"></dd></div>
+          </dl>
+          <figure class="detail-trend">
+            <figcaption>Last 14 days</figcaption>
+            <svg id="history" class="history" viewBox="0 0 156 30" preserveAspectRatio="none" role="img" aria-label="14-day sample score history">
+              <defs>
+                <linearGradient id="history-gradient" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffb26f" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#ffb26f" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon id="history-fill" fill="url(#history-gradient)" />
+              <polyline id="history-line" pathLength="1" />
+            </svg>
+          </figure>
+          <div class="detail-reading"><span><span id="detail-raw-label"></span> <strong id="detail-raw"></strong></span><span id="detail-gap"></span></div>
+          <footer class="detail-footer">
+            <div class="detail-status"><span>Sync</span><strong id="detail-sync"></strong></div>
+            <button id="practice" type="button">Simulate practice</button>
+          </footer>
         </section>
       </section>
       <footer class="hud-footer">

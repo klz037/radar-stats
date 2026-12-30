@@ -4,5 +4,6 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 *.png
+*.jpeg
 AGENTS.md
 UI_BRIEF.md
